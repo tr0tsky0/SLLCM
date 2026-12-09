@@ -72,6 +72,8 @@ SLLCM_Data = {
       { 0.6481, 0.4177 }, -- shared
       { 0.1789, 0.5645 }, -- shared
       { 0.1161, 0.7554 }, -- shared, 300+ yd from any other
+      { 0.8209, 0.2606 }, -- shared, 300+ yd from any other
+      { 0.7497, 0.3624 }, -- shared, 300+ yd from any other
     },
     [1417] = { -- Arathi Highlands
       { 0.2530, 0.3000 },
@@ -767,6 +769,7 @@ SLLCM_Data = {
       { 0.2584, 0.2881 }, -- shared
       { 0.2343, 0.2991 }, -- shared
       { 0.4367, 0.6895 }, -- shared
+      { 0.6885, 0.6812 }, -- shared, 300+ yd from any other
     },
     [1441] = { -- Thousand Needles
       { 0.7695, 0.7745 },
@@ -970,6 +973,7 @@ SLLCM_Data = {
       { 0.5080, 0.8652 }, -- shared
       { 0.2647, 0.2995 }, -- shared, 300+ yd from any other
       { 0.3654, 0.7092 }, -- shared, 300+ yd from any other
+      { 0.3344, 0.8449 }, -- shared
     },
     [1452] = { -- Winterspring
       { 0.5433, 0.1385 }, -- shared
@@ -1437,6 +1441,7 @@ SLLCM_Data = {
     [1419] = { -- Blasted Lands
       { 0.5777, 0.5401 }, -- shared
       { 0.6249, 0.0502 }, -- shared, 300+ yd from any other
+      { 0.4138, 0.5811 }, -- shared, 300+ yd from any other
     },
     [1420] = { -- Tirisfal Glades
       { 0.4923, 0.6387 },
@@ -1814,6 +1819,8 @@ SLLCM_Data = {
       { 0.4491, 0.3687 }, -- shared
       { 0.4902, 0.2780 }, -- shared, 300+ yd from any other
       { 0.4423, 0.7651 }, -- shared, 300+ yd from any other
+      { 0.2868, 0.9572 }, -- shared, 300+ yd from any other
+      { 0.5215, 0.3367 }, -- shared, 300+ yd from any other
     },
     [1440] = { -- Ashenvale
       { 0.2063, 0.3221 },
@@ -1957,6 +1964,7 @@ SLLCM_Data = {
       { 0.7310, 0.6090 }, -- Wowhead
       { 0.7370, 0.6340 }, -- Wowhead
       { 0.6074, 0.2628 }, -- shared, 300+ yd from any other
+      { 0.3379, 0.6424 }, -- shared, 300+ yd from any other
     },
     [1445] = { -- Dustwallow Marsh
       { 0.3298, 0.3082 },
@@ -2049,6 +2057,7 @@ SLLCM_Data = {
       { 0.5630, 0.1920 }, -- Wowhead
       { 0.7375, 0.3330 }, -- shared, 300+ yd from any other
       { 0.5154, 0.3745 }, -- shared, 300+ yd from any other
+      { 0.7686, 0.4378 }, -- shared, 300+ yd from any other
     },
     [1448] = { -- Felwood
       { 0.4177, 0.6844 },
@@ -2081,6 +2090,7 @@ SLLCM_Data = {
       { 0.3879, 0.8215 }, -- shared, 300+ yd from any other
       { 0.5664, 0.6808 }, -- shared, 300+ yd from any other
       { 0.3339, 0.8453 }, -- shared, 300+ yd from any other
+      { 0.2400, 0.8901 }, -- shared, 300+ yd from any other
     },
     [1452] = { -- Winterspring
       { 0.6639, 0.3493 }, -- shared
@@ -2309,6 +2319,7 @@ SLLCM_Retired = {
   -- 2026-11-17: shared copies under 70 yd from an own-find or Wowhead point, never seen (tools/suspects.py --yards 70)
   -- 2026-11-21: shared copies under 150 yd from an own-find, Wowhead or vouched point, nobody vouched (crowd vouches, 6 active days)
   -- 2026-11-26: every point nobody vouched in a zone with 10+ crowd active days, any source, unless seen by us or in a found list
+  -- 2026-12-08: the same rule for Duskwood convergences, which had under 10 active days on 11-26
   LeyLines = {
     [1413] = { -- The Barrens
       { 0.5848, 0.3975 }, -- Data, shared; 61 yd from 59.08, 39.63 (own find or Wowhead); never seen
@@ -2317,7 +2328,6 @@ SLLCM_Retired = {
       { 0.4744, 0.8122 }, -- Data, shared; 119 yd from 46.80, 82.70; never vouched
       { 0.5740, 0.5100 }, -- Data, Wowhead; never vouched in 11 active days
       { 0.5767, 0.3873 }, -- Data, shared; never vouched in 11 active days
-      { 0.4369, 0.8169 }, -- Data, shared; never vouched in 11 active days
       { 0.4705, 0.6100 }, -- Data, shared; never vouched in 11 active days
       { 0.5639, 0.4041 }, -- Data, shared; never vouched in 11 active days
       { 0.4785, 0.8056 }, -- Data, shared; never vouched in 11 active days
@@ -3353,6 +3363,15 @@ SLLCM_Retired = {
       { 0.5720, 0.3630 }, -- Data, Wowhead; never vouched in 11 active days
       { 0.6310, 0.4530 }, -- Data, Wowhead; never vouched in 11 active days
       { 0.8210, 0.3720 }, -- Data, Wowhead; never vouched in 11 active days
+    },
+    [1431] = { -- Duskwood
+      { 0.1710, 0.8040 }, -- Data, Wowhead; never vouched in 17 active days
+      { 0.4140, 0.7900 }, -- Data, Wowhead; never vouched in 17 active days
+      { 0.0810, 0.6360 }, -- Data, Wowhead; never vouched in 17 active days
+      { 0.1100, 0.7310 }, -- Data, Wowhead; never vouched in 17 active days
+      { 0.8540, 0.1450 }, -- Data, Wowhead; never vouched in 17 active days
+      { 0.8750, 0.1190 }, -- Data, Wowhead; never vouched in 17 active days
+      { 0.9020, 0.1000 }, -- Data, Wowhead; never vouched in 17 active days
     },
     [1434] = { -- Stranglethorn Vale
       { 0.2862, 0.1305 }, -- Data, shared; 64 yd from 27.71, 12.44 (own find or Wowhead); never seen

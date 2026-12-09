@@ -10,6 +10,15 @@ L.execute((ROOT / "Data.lua").read_text(encoding="utf-8"))
 db = L.globals().SkyborneMarkerDB
 data = L.globals().SLLCM_Data
 
+# PruneKnown: a Data point within RETIRED_YARDS (30 since 1.7.1) of a retired one is dropped
+RETIRED_YARDS = 30
+def retired_hit(mid, x, y, rpts):
+    z = db.zoneSizes[mid] if db.zoneSizes else None
+    if not z:
+        return any(abs(x - a) < 0.002 and abs(y - b) < 0.002 for a, b in rpts)
+    w, h = z[1], z[2]
+    return any(((x - a) * w) ** 2 + ((y - b) * h) ** 2 < RETIRED_YARDS ** 2 for a, b in rpts)
+
 # Data.lua tags per point, in list order
 src = (ROOT / "Data.lua").read_text(encoding="utf-8").split("SLLCM_Retired")[0]
 tags = {}
@@ -43,7 +52,7 @@ for key in ("LeyLines", "ElementalConvergences"):
         lst, tg = [], []
         for i in range(1, len(data[key][mid]) + 1):
             x, y = data[key][mid][i][1], data[key][mid][i][2]
-            if any(abs(x - a) < 0.002 and abs(y - b) < 0.002 for a, b in rpts): continue
+            if retired_hit(mid, x, y, rpts): continue
             lst.append((x, y)); tg.append(tg0[i-1] if i-1 < len(tg0) else "?")
         v = vk[mid] if vk else None
         total += len(lst)
@@ -75,7 +84,7 @@ for key in ("LeyLines", "ElementalConvergences"):
         lst, tg = [], []
         for i in range(1, len(data[key][mid]) + 1):
             x, y = data[key][mid][i][1], data[key][mid][i][2]
-            if any(abs(x - a) < 0.002 and abs(y - b) < 0.002 for a, b in rpts): continue
+            if retired_hit(mid, x, y, rpts): continue
             lst.append((x, y)); tg.append(tg0[i-1])
         v = vk[mid] if vk else None
         if v is None or v.sum != zonesum(lst) or v.active < 5: continue
@@ -97,7 +106,7 @@ for key in ("LeyLines", "ElementalConvergences"):
         lst, tg = [], []
         for i in range(1, len(data[key][mid]) + 1):
             x, y = data[key][mid][i][1], data[key][mid][i][2]
-            if any(abs(x - a) < 0.002 and abs(y - b) < 0.002 for a, b in rpts): continue
+            if retired_hit(mid, x, y, rpts): continue
             lst.append((x, y)); tg.append(tg0[i-1])
         v = vk[mid] if vk else None
         if v is None or v.sum != zonesum(lst): continue

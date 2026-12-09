@@ -1,9 +1,13 @@
 # Changelog
 
-## 1.7.1
+## 1.7.2
 
 ### Added
-- **109 new locations** reported by players, each well away from any known node: 37 Leylines and 72 Elemental Convergences.
+- **119 new locations** reported by players, nearly all well away from any known node: 41 Leylines and 78 Elemental Convergences.
+- **1 Leyline restored** in The Barrens: removed in 1.7.0, but a player has seen it since.
+
+### Changed
+- **7 Elemental Convergences removed** in Duskwood that no player has seen in 17 days of crowd checks.
 
 ### Fixed
 - **Removed locations stay removed.** A bad location that a player reported slightly off from where it was removed no longer comes back as a new one.
