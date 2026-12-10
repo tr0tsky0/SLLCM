@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.3 (unreleased)
+
+### Fixed
+- **265 bad Leyline locations removed** that were being passed between players. Many lie in even rows along flight paths, and no player has ever seen a node at any of them.
+
 ## 1.7.2
 
 ### Added
