@@ -10,10 +10,13 @@
 --   R:v:fac:phase:mapID:x:y:t          one sighting (x, y as 0-9999), from older clients and Mapzeroth (no longer
 --                                      sent since 1.7.3): read by the dev copy, whatever the phase
 --   S:v:fac:phase:mapID,x,y,t;...      older clients' reply to a Q (no longer sent or answered): read like R's
---   F:v:fac                            "what have you found that isn't in Data.lua?" (/sllcm share found, dev copy)
+--   F:v:fac[:tag]                      "what have you found that isn't in Data.lua?" (/sllcm share found, dev copy).
+--                                      tag (1.7.3+): the asker's version; a client on an older one says once that
+--                                      an update is out
 --   L:v:fac:mapID,x,y;...:tag          reply to F: self-found only since 1.7.3 (older clients add shared ones,
 --                                      and send their own unasked after login)
---   VQ:v:fac                           "which Data.lua nodes have you seen lately?" (/sllcm share vouch, dev copy)
+--   VQ:v:fac[:tag]                     "which Data.lua nodes have you seen lately?" (/sllcm share vouch, dev copy),
+--                                      tag as for F
 --   V:v:fac:mapID,active,sum,bits;...:tag  reply to VQ, per zone (see ns.VouchEntries). Never unasked; merged only
 --                                      within VOUCH_WINDOW of a VQ, each zone once per sender.
 -- Older clients split at most 5 fields and ignore what follows the ones they know, so the tag doesn't break them.
@@ -579,6 +582,32 @@ local function OnFoundMessage(kind, list, sender, tag)
   end
 end
 
+-- true if version a is newer than b ("1.7.10" > "1.7.9"), comparing number by number; nil unless both are plain
+-- dotted numbers (a "?" or a beta suffix never counts as newer)
+local function Newer(a, b)
+  if not (type(a) == "string" and type(b) == "string" and a:match("^%d+[%.%d]*$") and b:match("^%d+[%.%d]*$")) then
+    return
+  end
+  local pa, pb = {}, {}
+  for n in a:gmatch("%d+") do pa[#pa + 1] = tonumber(n) end
+  for n in b:gmatch("%d+") do pb[#pb + 1] = tonumber(n) end
+  for i = 1, math.max(#pa, #pb) do
+    local x, y = pa[i] or 0, pb[i] or 0
+    if x ~= y then return x > y end
+  end
+  return false
+end
+
+-- An F or VQ carries the asker's version (the dev copy's, kept the same as the released one): if it's newer than
+-- ours, say so once per newer version, account-wide (db.updateNoticed). The dev copy never says it.
+local function CheckUpdate(tag)
+  if DEV or not Newer(tag, CLIENT) then return end
+  local db = ns.GetDB()
+  if db.updateNoticed and not Newer(tag, db.updateNoticed) then return end
+  db.updateNoticed = tag
+  ns.Print("version %s is available (you have %s): update for the latest node locations.", tag, CLIENT)
+end
+
 -- debug only: which of our channels a message came in on, as its tail ("A", "H2"); "?" if unknown
 local function ChannelTag(name)
   name = type(name) == "string" and name:match("^" .. CHANNEL_BASE .. "(.+)$")
@@ -599,6 +628,7 @@ local function OnMessage(text, sender, chan)
   end
   Debug("<< %s %s: %s", ChannelTag(chan), sender, text)
   if v ~= VERSION or fac ~= FactionTag() then return end
+  if kind == "F" or kind == "VQ" then CheckUpdate(p) end
   -- reports are for the dev copy: every other copy only answers its F and VQ (see the top of this file)
   if not DEV and kind ~= "F" and kind ~= "VQ" then return end
   if kind == "F" or kind == "L" or kind == "VQ" or kind == "V" then -- no phase field; L and V end with a tag
@@ -885,7 +915,7 @@ function ns.Ask(kind)
     FoundPrint("%s: not sent, sharing is paused (the server is refusing the channel); it keeps checking on its own", what)
   else
     if kind == "F" then foundAsked = true else vouchAsked = true end
-    local msg = format("%s:%s:%s", kind, VERSION, FactionTag())
+    local msg = format("%s:%s:%s:%s", kind, VERSION, FactionTag(), CLIENT)
     for name, id in pairs(others) do
       local ok, r = pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "CHANNEL", id)
       FoundPrint("%s: asked in %s (%s)", what, name, ok and tostring(r) or "error")

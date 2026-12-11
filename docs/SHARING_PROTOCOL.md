@@ -13,6 +13,9 @@ from 265 points (9 Dec 2026) to about 1,600 (10 Dec). From 1.7.3:
   stamp its last-seen data, which is what its V's report. New locations reach players through Data.lua.
 - An F is answered with self-found locations only, never ones learned from others.
 - At login, a non-dev copy clears `SkyborneMarkerDB.shared` once (`sharedCleared`).
+- F and VQ end with the asker's version too (`F:1:fac:tag`). A non-dev client whose own version is older prints one
+  "version X is available" line, once per newer version per account (`updateNoticed`). Only plain dotted numbers
+  compare; the dev copy's `-Dev` toc must carry the released version, never one ahead of it.
 - L and V end with a **tag**, the sender's addon version (`## Version`, only letters, digits, `.` and `-`): one
   more `:` field after the ones older clients know. Older clients split at most 5 fields and ignore the rest, so it
   doesn't break them. No tag means an older SLLCM (which passes on what it learned). R's only come from older SLLCM

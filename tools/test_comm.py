@@ -335,11 +335,42 @@ def main():
     hear, at, state, db = dev_world(before_login=learned_before)
     check("...but not in the dev copy", list(db.shared.LeyLines.keys()) == [ZONE], str(list(db.shared.LeyLines.keys())))
 
+    # an ask from a newer version: said once per newer version, account-wide; never by the dev copy
+    def notices(state):
+        return [p for p in state["printed"] if "is available" in p]
+
+    def notice_world(**k):
+        hear, at, state, db = world(**k)
+        state["printed"] = []
+        state["ns"].Print = lambda fmt, *a: state["printed"].append(fmt % a if a else fmt)
+        return hear, state, db
+    hear, state, db = notice_world()
+    hear("VQ:1:A:1.7.4", sender="Asker")
+    hear("F:1:A:1.7.4", sender="Asker")
+    check("an ask from a newer version: update notice, once", len(notices(state)) == 1
+          and "1.7.4" in notices(state)[0] and TAG in notices(state)[0], str(state["printed"]))
+    check("...remembered for the account", db.updateNoticed == "1.7.4", str(db.updateNoticed))
+    hear("VQ:1:A:1.7.10", sender="Asker")
+    check("...again for a still newer one (1.7.10 > 1.7.4)", len(notices(state)) == 2, str(state["printed"]))
+    for tag in ("1.7.3", "1.7.2", "1.7.4-beta", "?"):
+        hear, state, db = notice_world()
+        hear("VQ:1:A:" + tag, sender="Asker")
+        check("no notice for an ask tagged %s" % tag, not notices(state), str(state["printed"]))
+    hear, state, db = notice_world()
+    hear("VQ:1:A", sender="Old Asker")
+    check("no notice for an untagged ask", not notices(state), str(state["printed"]))
+    hear, state, db = notice_world(before_login=lambda db, L: setattr(db, "updateNoticed", "1.7.4"))
+    hear("VQ:1:A:1.7.4", sender="Asker")
+    check("no notice for a version already noticed (another login)", not notices(state), str(state["printed"]))
+    hear, state, db = notice_world(addon="SLLCM-Dev")
+    hear("VQ:1:A:1.7.4", sender="Other Dev")
+    check("the dev copy never shows the notice", not notices(state), str(state["printed"]))
+
     # the asking commands are the dev copy's (Watch.lua); the release copy has no found / vouch / test
     hear, at, state, db = world()
     state["ns"].SetCrowdEnabled(True)
     state["ns"].ShareCommand("vouch")
-    check("dev: share vouch sends a VQ", "VQ:1:A" in state["sent"], str(state["sent"]))
+    check("dev: share vouch sends a VQ, with our version", "VQ:1:A:%s" % TAG in state["sent"], str(state["sent"]))
     hear, at, state, db = world(dev=False)
     state["ns"].SetCrowdEnabled(True)
     for cmd in ("found", "vouch", "test send", "test clear"):
@@ -504,7 +535,7 @@ def main():
     state["ns"].Print = lambda fmt, *a: printed.append(fmt % a if a else fmt)
     state["ns"].ShareCommand("found")
     check("dev copy: share found asked in every overflow channel we're in, not a greyed one",
-          sorted(targets) == [("F:1:A", 5), ("F:1:A", 6)], str(targets) + str(printed))
+          sorted(targets) == [("F:1:A:" + TAG, 5), ("F:1:A:" + TAG, 6)], str(targets) + str(printed))
 
     # share debug counts the channel's members (/chatwho), never on a greyed-out channel
     hear, state = channel_world(greyed=False)
@@ -535,7 +566,7 @@ def main():
     state["ns"].SetCrowdEnabled(True)
     state["ns"].ShareCommand("found")
     check("share found: \"asked\" once the F goes out", any(p.startswith("found: asked") for p in state["printed"])
-          and "F:1:A" in state["sent"], str(state["printed"]))
+          and "F:1:A:" + TAG in state["sent"], str(state["printed"]))
 
     hear, state = channel_world(greyed=True)
     state["ns"].SetCrowdEnabled(True)
@@ -568,7 +599,7 @@ def main():
     state["result"] = 0
     state["ns"].SetCrowdEnabled(True)  # turning sharing on again: try now
     state["ask"]()
-    check("...turning sharing on again sends at once", state["sent"][-1:] == ["VQ:1:A"], str(state["sent"]))
+    check("...turning sharing on again sends at once", state["sent"][-1:] == ["VQ:1:A:" + TAG], str(state["sent"]))
     check("...a Success return alone isn't \"working again\"",
           not any("working again" in p for p in state["printed"]), str(state["printed"]))
     hear(state["sent"][-1], sender="Me")  # our echo

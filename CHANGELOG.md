@@ -1,6 +1,9 @@
 # Changelog
 
-## 1.7.3 (unreleased)
+## 1.7.3
+
+### Added
+- **Update notice:** when a newer version of the addon is out, you'll see a one-time line in chat saying so.
 
 ### Changed
 - **Other players' reports no longer show on your map.** Bad locations were spreading from player to player and coming back in larger numbers each day. The sharing channel is still used to crowdsource node locations, and new nodes reach your map with each addon update. Locations learned from other players are cleared once when you update.
