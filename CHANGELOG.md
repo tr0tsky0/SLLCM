@@ -4,6 +4,8 @@
 
 ### Fixed
 - **265 bad Leyline locations removed** that were being passed between players. Many lie in even rows along flight paths, and no player has ever seen a node at any of them.
+- **About 1,600 more bad locations removed** (900 Leylines, 704 Elemental Convergences) that were being passed between players: copies scattered around real nodes, never seen by anyone.
+- **83 old locations removed** (35 Leylines, 48 Elemental Convergences) that no player has seen in two weeks.
 
 ## 1.7.2
 
