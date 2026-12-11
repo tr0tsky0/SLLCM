@@ -8,13 +8,15 @@ implementation; racial detection is `OnRacialCast` / `HasNodeBuff` in `SkyborneL
 With no phases, players gain nothing from each other's live reports, and learning them is how bad locations spread:
 up to 1.7.2 every client learned every L it heard and passed it on in its next F answer, so one drifting list grew
 from 265 points (9 Dec 2026) to about 1,600 (10 Dec). From 1.7.3:
-- Only the dev copy (folder `...-Dev`) reads R, S, L and V. Every other copy still sends its own R's and its unasked
-  L, and answers F and VQ, but learns nothing from other players. New locations reach players through Data.lua.
+- Only the dev copy (folder `...-Dev`) reads R, S, L and V. A client sends nothing unasked: no R for its own
+  sightings, no L at login. It answers F and VQ, and learns nothing from other players. Its own sightings still
+  stamp its last-seen data, which is what its V's report. New locations reach players through Data.lua.
 - An F is answered with self-found locations only, never ones learned from others.
 - At login, a non-dev copy clears `SkyborneMarkerDB.shared` once (`sharedCleared`).
-- R, L and V end with a **tag**, the sender's addon version (`## Version`, only letters, digits, `.` and `-`): one
+- L and V end with a **tag**, the sender's addon version (`## Version`, only letters, digits, `.` and `-`): one
   more `:` field after the ones older clients know. Older clients split at most 5 fields and ignore the rest, so it
-  doesn't break them. No tag means an older SLLCM (which passes on what it learned) or Mapzeroth (own sightings only).
+  doesn't break them. No tag means an older SLLCM (which passes on what it learned). R's only come from older SLLCM
+  and Mapzeroth (own sightings, untagged); the dev copy reads them and stores them as `"old"`.
 - The dev copy saves the tag: a learned location as `shared[key][mapID][i][4]` (`"old"` without one; a later tagged
   report overwrites `"old"`), and a vouch goes into `vouch` from every answerer and also into `vouchNew` when tagged.
 
@@ -40,7 +42,8 @@ the change is meant to stop (layer-hopping by invite), so it's gone. SLLCM 1.5.0
     other one (a greyed one /chatwho'd and joined again every 2 min) and sends share found / vouch in all of them.
 - Fields are `:`-separated, with no pipes. x/y are integers 0-9999 (map coords x 10000). t = GetServerTime()
   when the node was seen. phase = digits only (`0` from 1.5.0). fac = `A` or `H`.
-  - `R:1:fac:phase:mapID:x:y:t[:tag]`: one sighting (tag: SLLCM 1.7.3+, see above)
+  - `R:1:fac:phase:mapID:x:y:t`: one sighting. Sent by Mapzeroth and SLLCM up to 1.7.2; read only by the dev copy
+    from 1.7.3.
   - `Q:1:fac:phase`: before 1.5.0, "what do you have for this phase?" Ignored now.
   - `S:1:fac:phase:mapID,x,y,t;mapID,x,y,t;...`: before 1.5.0, the reply to Q. Still read, never sent.
 - Receivers ignore a sighting older than 90 minutes (older clients' S replies hold that long) and any t more than
@@ -62,9 +65,8 @@ drop these at their digits-only phase check).
 - An F is answered once a session, after 4-20 s: self-found locations only (1.7.3+; 1.3.0-1.7.2 added shared ones).
   One L at a time, each built just before it goes, leaving out what any L heard so far had (only the dev copy hears
   L's from 1.7.3, so in practice each client sends all of its own).
-- Unasked L (SLLCM 1.3.0+), self-found only: due at login unless this client last sent an L under 20 h ago
-  (`SkyborneMarkerDB.foundSentAt`). Sent 30-90 s after the channel is first heard (Forever's refusals), leaving
-  out what L's heard had; not at all if this session already answered an F.
+- Unasked L (SLLCM 1.3.0-1.7.2 only), self-found only: due at login unless this client last sent an L under 20 h
+  ago (`foundSentAt`, cleared at login from 1.7.3). Gone in 1.7.3: `share found` covers it.
 - `VQ:1:fac` (SLLCM 1.4.0+): "which Data.lua nodes have you seen lately?" (`/sllcm share vouch`, dev copy only).
 - `V:1:fac:mapID,active,sum,bits;...[:tag]` (SLLCM 1.4.0+): vouches, the answer to a VQ: once a session, 4-20 s after
   it. Never unasked, never for an F. For each zone the sender heard any sighting in:

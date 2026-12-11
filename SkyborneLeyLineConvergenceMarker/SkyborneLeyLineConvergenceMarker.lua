@@ -638,16 +638,17 @@ end
 local category, crowdSetting
 
 -- shared by the settings checkbox and the first-run popup
-local SHARE_TEXT = "When one of your Skyborne characters finds an Elemental Convergence or Leyline with its racial, "
-  .. "its location is reported to the addon's author, along with which known nodes you have seen lately. That's how "
-  .. "new nodes get added and bad ones removed in addon updates."
+local SHARE_TEXT = "Your Skyborne characters keep a list of the Elemental Convergences and Leylines they find with "
+  .. "their racial. When the addon's author asks, the addon reports the ones its list lacks and which known nodes "
+  .. "you have seen lately. That's how new nodes get added and bad ones removed in addon updates."
 
 -- the details behind it: the settings checkbox's tooltip and the popup's "How it works" link
 local HOW_TITLE = "How sharing works"
 local HOW_TEXT = "Sharing uses WoW's built-in addon messages on a hidden chat channel for your faction. Everything "
   .. "goes through Blizzard's own servers: no outside server, no web traffic.\n\n"
-  .. "A sighting sends only the map, position, time seen and addon version, for example:\n"
-  .. "R:1:H:0:1413:5496:3462:1791831931:1.7.3\n\n"
+  .. "Nothing is sent unless the author asks. A report holds only map positions and the addon version, for "
+  .. "example:\n"
+  .. "L:1:H:1413,5496,3462:1.7.3\n\n"
   .. "Nothing about your character, gear or account is sent. Other players' reports aren't shown on your map: "
   .. "new nodes arrive with addon updates.\n\n"
   .. "Turning sharing off leaves the channel, so nothing is sent or received."

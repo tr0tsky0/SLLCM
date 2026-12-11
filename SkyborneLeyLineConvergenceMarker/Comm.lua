@@ -1,18 +1,18 @@
--- Reporting to the dev copy: when the racial confirms a node, it goes out on a hidden channel with the server time,
--- and every client answers the dev copy's found / vouch asks. Since 1.7.3 only the dev copy (loaded as "...-Dev")
--- reads R, S, L and V: other clients keep their own finds and sightings and learn nothing from other players, so a
--- bad report can't spread (older clients passed every L they heard on in their next F answer, and junk grew from
--- round to round). New locations reach players through Data.lua.
+-- Reporting to the dev copy: every client keeps its own finds and sightings, and answers the dev copy's found /
+-- vouch asks on a hidden channel. Since 1.7.3 a client sends nothing unasked (no R sightings, no login L) and only
+-- the dev copy (loaded as "...-Dev") reads R, S, L and V, so a bad report can't spread (older clients learned every
+-- L they heard and passed it on in their next F answer, and junk grew from round to round). New locations reach
+-- players through Data.lua.
 -- No phases: the 1.60.1 hotfix obfuscates creature GUIDs, so the layer can't be read or compared any more.
 --
 -- Messages (":" separated, no pipes). tag: the sender's addon version (CLIENT), sent since 1.7.3, so the dev copy
 -- can tell those clients from older ones (no tag), which still pass on what they learn from others:
---   R:v:fac:phase:mapID:x:y:t:tag      one sighting (x, y as 0-9999). We send phase NO_PHASE; older clients sent
---                                      the layer, and read ours as a phase they're never in
+--   R:v:fac:phase:mapID:x:y:t          one sighting (x, y as 0-9999), from older clients and Mapzeroth (no longer
+--                                      sent since 1.7.3): read by the dev copy, whatever the phase
 --   S:v:fac:phase:mapID,x,y,t;...      older clients' reply to a Q (no longer sent or answered): read like R's
 --   F:v:fac                            "what have you found that isn't in Data.lua?" (/sllcm share found, dev copy)
---   L:v:fac:mapID,x,y;...:tag          reply to F: self-found only since 1.7.3 (older clients add shared ones).
---                                      Also sent unasked after login (ANNOUNCE_*), at most once per ANNOUNCE_GAP
+--   L:v:fac:mapID,x,y;...:tag          reply to F: self-found only since 1.7.3 (older clients add shared ones,
+--                                      and send their own unasked after login)
 --   VQ:v:fac                           "which Data.lua nodes have you seen lately?" (/sllcm share vouch, dev copy)
 --   V:v:fac:mapID,active,sum,bits;...:tag  reply to VQ, per zone (see ns.VouchEntries). Never unasked; merged only
 --                                      within VOUCH_WINDOW of a VQ, each zone once per sender.
@@ -24,21 +24,14 @@ local ADDON, ns = ...
 local PREFIX = "SLLCM"
 local CHANNEL_BASE = "SLLCMShare"  -- + A / H: one channel per faction
 local VERSION = "1"
-local NO_PHASE = "0"         -- the R's phase field: kept so older clients still parse it
--- the dev copy reads reports; every other copy only sends them and answers its asks
+-- the dev copy reads reports; every other copy only answers its asks
 local DEV = ADDON:find("%-Dev$") ~= nil
--- our addon version, last in each R, L and V (see above); only letters, digits, "." and "-" survive
+-- our addon version, last in each L and V (see above); only letters, digits, "." and "-" survive
 local GetMetadata = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
 local CLIENT = tostring(GetMetadata and GetMetadata(ADDON, "Version") or "?"):gsub("[^%w%.%-]", "")
 if CLIENT == "" then CLIENT = "?" end
 local MAX_AGE = 90 * 60      -- a heard sighting older than this is ignored (older clients' S replies held this long)
 local MAX_FOUND_PER_REPLY = 15 -- entries per L message, keeps it under 255 bytes
--- Our self-found locations Data.lua lacks go out unasked, as an L, this long after the channel is first heard this
--- session (plus up to ANNOUNCE_SPREAD at random), and not again until ANNOUNCE_GAP after we last sent them (an
--- answer to an F counts too). Only self-found, never shared ones, so nothing is passed on and on.
-local ANNOUNCE_DELAY = 30
-local ANNOUNCE_SPREAD = 60
-local ANNOUNCE_GAP = 20 * 60 * 60
 local FOUND_SPREAD = 16      -- an F is answered 4 s to 4 + this after it's heard
 -- Forever's channel allowance is about 10 at once then ~0.8/s, and retrying while refused keeps it
 -- refusing; a pause of a few seconds clears it
@@ -68,11 +61,6 @@ local vouchAnswered, vouchAsked -- the same for VQ
 -- per sender: an unasked or repeated V can't make bad nodes look vouched for
 local VOUCH_WINDOW = 90
 local vouchOpenAt, vouchFrom = nil, {}
-local announcing             -- true: the unasked L is due, once the channel is first heard
-local announceOpen           -- the unasked L is under way: not all of it echoed back yet. A refusal now re-arms it
-local announceGen = 0        -- bumped by each Announce and each re-arm: an older run's timers stop
-local announceOut = 0        -- its L's sent and not yet echoed
-local announceSending        -- its L's still being built and sent
 local queue, sending = {}, false
 local channelRetries = 0     -- InvalidChannel retries spent on queue[1]
 local pausedUntil            -- GetTime() until which nothing is sent: the server refused our messages on the channel
@@ -281,20 +269,6 @@ local function Paused()
   return pausedUntil and GetTime() < pausedUntil
 end
 
--- Our own R's that a pause stopped (sent unheard before the refusal, queued, or sent while paused): the newest
--- MAX_HELD go out once the channel carries again, so a sighting during a pause isn't lost. Receivers keep one up to
--- MAX_AGE old; older ones are dropped here.
-local MAX_HELD = 5
-local held, unheard = {}, {} -- unheard: our R's sent since the channel was last heard
-local function Hold(msg)
-  if msg:sub(1, 2) ~= "R:" then return end
-  for _, m in ipairs(held) do
-    if m == msg then return end
-  end
-  if #held >= MAX_HELD then table.remove(held, 1) end
-  held[#held + 1] = msg
-end
-
 -- a VQ went out or was heard: answers are taken for VOUCH_WINDOW (a fresh window forgets who answered)
 local function OpenVouchWindow()
   local now = GetTime()
@@ -310,19 +284,8 @@ local function Refused(why)
   awaitingEcho = nil
   pausedUntil = GetTime() + PAUSE_SECONDS
   Debug("channel refused (%s), pausing %d s, dropping %d queued", why, PAUSE_SECONDS, #queue)
-  for _, msg in ipairs(unheard) do Hold(msg) end
-  wipe(unheard)
-  for _, msg in ipairs(queue) do
-    FoundDropped(msg, "sharing paused")
-    Hold(msg)
-  end
+  for _, msg in ipairs(queue) do FoundDropped(msg, "sharing paused") end
   wipe(queue)
-  -- the unasked L not all through (still waiting, queued, or sent without an echo): send it again once heard
-  if announceOpen then
-    announceOpen, announceSending, announceOut, announcing = nil, nil, 0, true
-    announceGen = announceGen + 1
-    Debug("unasked found locations not through, due again once the channel is heard")
-  end
   if not pauseWarned then
     pauseWarned = true
     ns.Print("sharing is paused: WoW: Forever's servers are refusing addon messages on the sharing channel right now "
@@ -330,15 +293,9 @@ local function Refused(why)
   end
 end
 
-local Announce -- (below, with the F / L handling)
-local SendHeld -- (below, after Send)
-
 -- Something came in on the channel: it carries.
 local function Heard()
   awaitingEcho, pausedUntil = nil, nil
-  wipe(unheard)
-  SendHeld()
-  if announcing == true then Announce() end
   if not (countAt and GetTime() - countAt < COUNT_GAP) then CountMembers("channel carries") end
   if pauseWarned then
     pauseWarned = nil
@@ -364,10 +321,6 @@ local function Drain()
     table.remove(queue, 1)
     channelRetries = 0
     Debug(">> %s %s", ChannelName():sub(#CHANNEL_BASE + 1), msg)
-    if msg:sub(1, 2) == "R:" then
-      if #unheard >= MAX_HELD then table.remove(unheard, 1) end
-      unheard[#unheard + 1] = msg
-    end
     if msg:sub(1, 2) == "F:" then FoundPrint("found: asked; answers come in over the next 15 s or so") end
     if msg:sub(1, 3) == "VQ:" then
       OpenVouchWindow()
@@ -407,26 +360,11 @@ local function Drain()
 end
 
 local function Send(msg)
-  if not Enabled() then return end
-  if Paused() then
-    Hold(msg)
-    return
-  end
-  if #held > 0 then SendHeld() end -- the pause ran out with nothing heard: held ones go first
+  if not Enabled() or Paused() then return end
   queue[#queue + 1] = msg
   if not sending then
     sending = true
     Drain()
-  end
-end
-
-SendHeld = function()
-  if #held == 0 or not Enabled() or Paused() then return end
-  local msgs, now = held, GetServerTime()
-  held = {}
-  for _, msg in ipairs(msgs) do
-    local t = tonumber((select(8, strsplit(":", msg)))) -- R:v:fac:phase:mapID:x:y:t:tag
-    if t and now - t < MAX_AGE - 60 then Send(msg) end
   end
 end
 
@@ -488,15 +426,10 @@ local function Add(mapID, x, y, t, mine, sender, tag)
   end
 end
 
-local DevSendOthers -- dev copy: also into our other overflow channels (set below, beside DevOthers)
-
--- Our own sighting: kept whether sharing is on or not (Send does nothing while it's off)
+-- Our own sighting: stamped last seen, whether sharing is on or not. Not sent since 1.7.3: it goes into our vouches
+-- (and, if Data.lua lacks it, our found locations) when the dev copy asks.
 function ns.OnConfirmed(mapID, x, y, t)
   Add(mapID, x, y, t, true)
-  local msg = format("R:%s:%s:%s:%d:%d:%d:%d:%s", VERSION, FactionTag(), NO_PHASE, mapID,
-    math.floor(x * 10000 + 0.5), math.floor(y * 10000 + 0.5), t, CLIENT)
-  Send(msg)
-  DevSendOthers(msg)
 end
 
 -- A node seen some way other than the racial: its minimap blip (Scan.lua, LeyLineTest hovers). Skipped when
@@ -551,68 +484,25 @@ local function FoundPart(covered, withShared)
   return entries
 end
 
--- One L at a time, each built just before it goes: what other L's had by then is left out,
--- so clients holding the same shared locations don't all send every one. covered stays in foundCovers, learning
--- what L's come in, until we're done. why: for debug.
--- db.foundSentAt is stamped when an L of ours echoes back (see CHAT_MSG_ADDON), not when it's sent: a refused one
--- doesn't hold the next login's back. check: asked before each part, false stops it. announce: the unasked L.
+-- One L at a time, each built just before it goes: what other L's had by then is left out (only the dev copy hears
+-- them since 1.7.3). covered stays in foundCovers, learning what L's come in, until we're done. why: for debug.
 local foundCovers = {}
-local function SendFound(covered, why, withShared, check, announce, sent)
+local function SendFound(covered, why, withShared, sent)
   sent = sent or 0
-  if check and not check() then foundCovers[covered] = nil return end
   local entries = Enabled() and not Paused() and FoundPart(covered, withShared) or {}
   if #entries == 0 then
     foundCovers[covered] = nil
     Debug("%s: %d location(s) sent", why, sent)
-    if announce then
-      announceSending = nil
-      -- paused or off: left open, so the refusal that paused it re-arms it
-      if announceOut == 0 and Enabled() and not Paused() then announceOpen = nil end
-    end
     return
   end
-  if announce then announceOut = announceOut + 1 end
   Send(format("L:%s:%s:%s:%s", VERSION, FactionTag(), table.concat(entries, ";"), CLIENT))
-  C_Timer.After(SEND_GAP, function() SendFound(covered, why, withShared, check, announce, sent + #entries) end)
+  C_Timer.After(SEND_GAP, function() SendFound(covered, why, withShared, sent + #entries) end)
 end
 
-local function StartFound(wait, why, withShared, check, announce)
+local function StartFound(wait, why, withShared)
   local covered = {}
   foundCovers[covered] = true
-  C_Timer.After(wait, function() SendFound(covered, why, withShared, check, announce) end)
-end
-
--- The unasked L, self-found only: due at login (see PLAYER_LOGIN), sent ANNOUNCE_DELAY+ after the channel is first
--- heard. Left out if an F was answered by then: that sent the same and more. Due again if refused before it's all
--- echoed back (see Refused).
-Announce = function()
-  announcing = nil
-  announceGen = announceGen + 1
-  local gen = announceGen
-  announceOpen, announceSending, announceOut = true, true, 0
-  local wait = ANNOUNCE_DELAY + math.random() * ANNOUNCE_SPREAD
-  Debug("unasked found locations due in %d s", math.floor(wait))
-  StartFound(wait, "unasked found locations", false, function()
-    if gen ~= announceGen then return false end -- re-armed meanwhile: a later run sends it
-    if foundAnswered then
-      Debug("unasked found locations not sent: an F answer this session sent them")
-      announceOpen, announceSending = nil, nil
-      return false
-    end
-    return true
-  end, true)
-end
-
--- An L of ours came back: it went out
-local function FoundEchoed()
-  ns.GetDB().foundSentAt = GetServerTime()
-  if announceOpen and announceOut > 0 then
-    announceOut = announceOut - 1
-    if announceOut == 0 and not announceSending then
-      announceOpen = nil
-      Debug("unasked found locations: all echoed back")
-    end
-  end
+  C_Timer.After(wait, function() SendFound(covered, why, withShared) end)
 end
 
 -- Our vouches, every zone we have any, packed into as few V's as fit. Nothing is left out for others' V's:
@@ -714,7 +604,7 @@ local function OnMessage(text, sender, chan)
   if kind == "F" or kind == "L" or kind == "VQ" or kind == "V" then -- no phase field; L and V end with a tag
     return OnFoundMessage(kind, p, sender, rest)
   end
-  -- R and S still carry a phase (ours NO_PHASE, older clients' their layer): read, then ignored
+  -- R and S carry a phase (0, or an older client's layer): read, then ignored
   if not (p and p:match("^%d+$")) or not rest then return end
 
   if kind == "R" then
@@ -903,15 +793,6 @@ local function DevOthers()
   return out
 end
 
--- our own sightings reach the whole faction, not just our channel (a few messages a find, from one player)
-DevSendOthers = function(msg)
-  if not Enabled() then return end
-  for name, id in pairs(DevOthers()) do
-    local ok, r = pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "CHANNEL", id)
-    Debug(">> %s %s (%s)", name:sub(#CHANNEL_BASE + 1), msg, ok and tostring(r) or "error")
-  end
-end
-
 local function DevSweep()
   if not (DEV and Enabled()) or Clean(IsInInstance()) then return end
   for n = 1, SLOTS do
@@ -980,11 +861,7 @@ function ns.SetCrowdEnabled(on)
   -- a fresh start either way: turning sharing back on is how a player says "try again now" (and still hears
   -- "working again" if it was paused)
   pausedUntil, awaitingEcho, freshened, freshenedAt, freshening, lastJoinAt = nil, nil, 0, nil, nil, nil
-  if not on then
-    pauseWarned = nil
-    wipe(held)
-    wipe(unheard)
-  end
+  if not on then pauseWarned = nil end
   if on then
     if not ChannelIndex() then slot = 1 end -- not in one: start again from the first
     Join()
@@ -1026,7 +903,7 @@ end
 -- For Watch.lua's /sllcm share test: a fake sighting, through our own path without touching the channel
 -- (receive false) or through the message parser as if another player sent it. Returns the message.
 function ns.TestSighting(receive, mapID, x, y)
-  local msg = format("R:%s:%s:%s:%d:%d:%d:%d", VERSION, FactionTag(), NO_PHASE, mapID,
+  local msg = format("R:%s:%s:0:%d:%d:%d:%d", VERSION, FactionTag(), mapID,
     math.floor(x * 10000 + 0.5), math.floor(y * 10000 + 0.5), GetServerTime())
   if receive then OnMessage(msg, "Tester") else Add(mapID, x, y, GetServerTime(), true) end
   return msg
@@ -1101,8 +978,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     if kind == "CHANNEL" then Heard() end -- ours back or anyone's: the channel carries
     sender = Ambiguate(sender, "none")
     -- the server echoes our own back
-    if not me[sender] then OnMessage(text, sender, chan)
-    elseif kind == "CHANNEL" and text:sub(1, 2) == "L:" then FoundEchoed() end
+    if not me[sender] then OnMessage(text, sender, chan) end
   elseif event == "CHAT_MSG_CHANNEL_LIST" then -- a /chatwho answer: names, comma separated, maybe in parts
     local text, _, _, _, _, _, _, _, baseName = ...
     text, baseName = Clean(text), Clean(baseName)
@@ -1139,7 +1015,7 @@ events:SetScript("OnEvent", function(_, event, ...)
       db.sharedCleared = true
     end
     -- our self-found locations go out unasked once the channel is heard, unless they went out lately
-    if not (db.foundSentAt and GetServerTime() - db.foundSentAt < ANNOUNCE_GAP) then announcing = true end
+    db.foundSentAt = nil -- the unasked L's last send (up to 1.7.2)
     JoinWhenSettled()
   end
 end)

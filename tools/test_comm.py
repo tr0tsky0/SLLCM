@@ -112,10 +112,13 @@ def world(sharing=True, before_login=None, dev=True, addon="SLLCM"):
     def hear(msg, sender="Other Player"):
         fire(events, "CHAT_MSG_ADDON", "SLLCM", msg, "CHANNEL", sender)
 
-    def sight():  # our own racial confirms a node: an R goes out
+    def sight():  # our own racial confirms a node: stamped, nothing sent (1.7.3)
         ns.OnConfirmed(ZONE, 0.5, 0.5, NOW)
 
-    state["ns"], state["g"], state["sight"], state["L"] = ns, g, sight, L
+    def ask():  # a dev ask: the one thing a client sends unprompted by another client
+        ns.Ask("VQ")
+
+    state["ns"], state["g"], state["sight"], state["ask"], state["L"] = ns, g, sight, ask, L
     return hear, None, state, db
 
 
@@ -134,11 +137,10 @@ def main():
         results.append(ok)
         print("%-4s %s%s" % ("ok" if ok else "FAIL", name, (": " + detail) if not ok else ""))
 
-    # sightings, no phases: our own goes out at once with phase 0, and is stamped and learned
+    # our own sighting is stamped and learned, and not sent (1.7.3: nothing goes out unasked)
     hear, _, state, db = world()
     state["sight"]()
-    check("own sighting goes out at once, phase 0", state["sent"] == ["R:1:A:0:%d:5000:5000:%d:%s" % (ZONE, NOW, TAG)],
-          str(state["sent"]))
+    check("own sighting isn't sent", state["sent"] == [], str(state["sent"]))
     check("...stamped last seen", state["stamped"] == [(ZONE, 0.5, 0.5, NOW)], str(state["stamped"]))
     check("...and learned", state["learned"] == [(ZONE, 0.5, 0.5)], str(state["learned"]))
 
@@ -191,10 +193,11 @@ def main():
     hear, _, state, db = world()
     state["last_seen"] = NOW - 60
     state["g"].SLLCM_ReportSighting(ZONE, 0.5, 0.5)
-    check("blip report skipped within 5 min of a sighting", not state["sent"], str(state["sent"]))
+    check("blip report skipped within 5 min of a sighting", not state["stamped"], str(state["stamped"]))
     state["last_seen"] = NOW - 600
     state["g"].SLLCM_ReportSighting(ZONE, 0.5, 0.5)
-    check("...but sent after", len(state["sent"]) == 1, str(state["sent"]))
+    check("...but stamped after, and not sent", len(state["stamped"]) == 1 and not state["sent"],
+          str(state["stamped"]) + str(state["sent"]))
 
     # an F answer: self-found locations recorded on the continent map go out on the zone, and are checked
     # against Data.lua and the L answers heard meanwhile there (the mock puts any continent point at 0.50, 0.50)
@@ -344,40 +347,21 @@ def main():
     check("release: no found / vouch / test", not [m for m in state["sent"] if m[:2] in ("F:", "VQ")],
           str(state["sent"]))
 
-    # unasked L after login: self-found locations Data.lua lacks, once the channel is heard, at most every 20 h
+    # 1.7.3: nothing goes out unasked after login, even with finds Data.lua lacks
     def find_far(db, L):  # a self-found node Data.lua (0.50, 0.50) doesn't have
         db.found.LeyLines[ZONE] = L.eval("{ { 0.2, 0.2 } }")
-    want = ["L:1:A:%d,2000,2000:%s" % (ZONE, TAG)]
 
     def lsent(state):
         return [m for m in state["sent"] if m.startswith("L:")]
 
-    for name, sent_ago, heard, want_l in [
-        ("unasked: our find goes out once the channel is heard", None, [R(60)], want),
-        ("...nothing before anything is heard", None, [], []),
-        ("...not again within 20 h of the last", 3600, [R(60)], []),
-        ("...but after that, yes", 21 * 3600, [R(60)], want),
-        ("...even if an L heard meanwhile had it (a release copy ignores L's)", None,
-         [R(60), "L:1:A:%d,2000,2000" % ZONE], want),
-        ("...and only once with an F answered meanwhile", None, [R(60), "F:1:A"], want),
-    ]:
-        def before(db, L, ago=sent_ago):
-            find_far(db, L)
-            if ago:
-                db.foundSentAt = NOW - ago
-        hear, at, state, db = world(before_login=before)
-        for msg in heard:
-            hear(msg)
-        for fn in list(state["timers"]):
-            fn()
-        check(name, lsent(state) == want_l, str(lsent(state)))
-        if want_l:
-            check("...no send time until it echoes back", db.foundSentAt != NOW, str(db.foundSentAt))
-            for msg in lsent(state):
-                hear(msg, sender="Me")
-            check("...and the send time is kept once it does", db.foundSentAt == NOW, str(db.foundSentAt))
+    hear, at, state, db = world(before_login=find_far)
+    hear(R(60))
+    hear("Z:1:A")
+    for fn in list(state["timers"]):
+        fn()
+    check("no unasked L after login", lsent(state) == [], str(lsent(state)))
 
-    # shared locations: in F answers (after our own finds), never in the unasked L
+    # F answers: own finds only
     def with_shared(n):
         def before(db, L):
             find_far(db, L)
@@ -393,11 +377,6 @@ def main():
 
     def entries(msgs):
         return [e for m in msgs for e in m.split(":")[3].split(";")]
-
-    hear, at, state, db = world(before_login=with_shared(2))
-    hear(R(60))
-    run_all(state)
-    check("unasked L leaves shared locations out", lsent(state) == want, str(lsent(state)))
 
     hear, at, state, db = world(before_login=with_shared(2))
     hear("F:1:A", sender="Asker")
@@ -503,7 +482,7 @@ def main():
     state["ns"].SetCrowdEnabled(True)
     run_timers(state)
     state["now"] = 120.0
-    state["sight"]()
+    state["ask"]()
     run_timers(state)
     check("a move at login uses no revive: the first refused send gets one",
           state["calls"][:2] == ["who", "join"] and "leave" in state["calls"][2:], str(state["calls"]))
@@ -574,7 +553,7 @@ def main():
 
     hear, state = channel_world(greyed=False)
     state["ns"].SetCrowdEnabled(True)  # listed and not greyed out: nothing to do
-    state["sight"]()  # an R goes out, and is refused
+    state["ask"]()  # a VQ goes out, and is refused
     run_timers(state)
     calls = state["calls"]
     check("refused sends revive the channel", calls == ["who", "leave", "join"], str(calls))
@@ -583,13 +562,13 @@ def main():
     check("...and never says to relog", not any("relog" in p.lower() or "log out" in p.lower()
                                                  for p in state["printed"]), str(state["printed"]))
     sent = len(state["sent"])
-    state["sight"]()
+    state["ask"]()
     run_timers(state)
     check("...nothing is sent while paused", len(state["sent"]) == sent, str(state["sent"][sent:]))
     state["result"] = 0
     state["ns"].SetCrowdEnabled(True)  # turning sharing on again: try now
-    state["sight"]()
-    check("...turning sharing on again sends at once", state["sent"][-1:] == ["R:1:A:0:%d:5000:5000:%d:%s" % (ZONE, NOW, TAG)], str(state["sent"]))
+    state["ask"]()
+    check("...turning sharing on again sends at once", state["sent"][-1:] == ["VQ:1:A"], str(state["sent"]))
     check("...a Success return alone isn't \"working again\"",
           not any("working again" in p for p in state["printed"]), str(state["printed"]))
     hear(state["sent"][-1], sender="Me")  # our echo
@@ -604,7 +583,7 @@ def main():
         return hear, state
 
     hear, state = refused_world()
-    state["sight"]()
+    state["ask"]()
     L = state["L"]
     L.eval("function(f, ...) f.OnEvent(f, ...) end")(L.eval("_frames[#_frames]"), "CHAT_MSG_CHANNEL_NOTICE",
                                                       "NOT_ALLOWED_IN_CHANNEL", "", "", "5. SLLCMShareA", "", "", 0, 5,
@@ -614,32 +593,19 @@ def main():
           str(state["printed"]))
     check("...without leaving or rejoining", not state["calls"], str(state["calls"]))
     sent = len(state["sent"])
-    state["sight"]()
+    state["ask"]()
     check("...and nothing more is sent", len(state["sent"]) == sent, str(state["sent"][sent:]))
-    own = "R:1:A:0:%d:5000:5000:%d:%s" % (ZONE, NOW, TAG)
-    hear("Z:1:A", sender="Someone")  # the channel carries again
-    check("...the refused sighting goes out once the channel is heard, just once", state["sent"][sent:] == [own],
-          str(state["sent"][sent:]))
-
     hear, state = refused_world()
-    state["sight"]()
-    run_timers(state)  # no echo: paused
-    sent = len(state["sent"])
-    state["g"].GetServerTime = lambda: NOW + 2 * 3600
-    hear("Z:1:A", sender="Someone")
-    check("...but not once it's too old for anyone to keep", len(state["sent"]) == sent, str(state["sent"][sent:]))
-
-    hear, state = refused_world()
-    state["sight"]()
+    state["ask"]()
     run_timers(state)  # the echo wait runs out
     check("no echo after a Success send pauses sharing", any("paused" in p for p in state["printed"]),
           str(state["printed"]))
 
     hear, state = refused_world()
-    state["sight"]()
+    state["ask"]()
     hear(state["sent"][-1], sender="Me")
     run_timers(state)
-    check("...an echo in time doesn't", not state["printed"], str(state["printed"]))
+    check("...an echo in time doesn't", not any("paused" in p for p in state["printed"]), str(state["printed"]))
 
     def notice(state, what, base):
         L = state["L"]
