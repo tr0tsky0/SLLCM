@@ -4,6 +4,20 @@ The contract between Skyborne Ley Line & Convergence Marker (SLLCM) and Mapzerot
 Both must stay wire-compatible. SLLCM's `SkyborneLeyLineConvergenceMarker/Comm.lua` is the reference
 implementation; racial detection is `OnRacialCast` / `HasNodeBuff` in `SkyborneLeyLineConvergenceMarker.lua`.
 
+## Reports go to the dev copy only (SLLCM 1.7.3+)
+With no phases, players gain nothing from each other's live reports, and learning them is how bad locations spread:
+up to 1.7.2 every client learned every L it heard and passed it on in its next F answer, so one drifting list grew
+from 265 points (9 Dec 2026) to about 1,600 (10 Dec). From 1.7.3:
+- Only the dev copy (folder `...-Dev`) reads R, S, L and V. Every other copy still sends its own R's and its unasked
+  L, and answers F and VQ, but learns nothing from other players. New locations reach players through Data.lua.
+- An F is answered with self-found locations only, never ones learned from others.
+- At login, a non-dev copy clears `SkyborneMarkerDB.shared` once (`sharedCleared`).
+- R, L and V end with a **tag**, the sender's addon version (`## Version`, only letters, digits, `.` and `-`): one
+  more `:` field after the ones older clients know. Older clients split at most 5 fields and ignore the rest, so it
+  doesn't break them. No tag means an older SLLCM (which passes on what it learned) or Mapzeroth (own sightings only).
+- The dev copy saves the tag: a learned location as `shared[key][mapID][i][4]` (`"old"` without one; a later tagged
+  report overwrites `"old"`), and a vouch goes into `vouch` from every answerer and also into `vouchNew` when tagged.
+
 ## No phases (SLLCM 1.5.0+)
 WoW: Forever's 1.60.1 hotfix obfuscates creature GUIDs (realm, server and spawn IDs), the same as Retail. Phase
 matching between players needed the layer field to read the same for everyone on a layer, which is exactly what
@@ -26,7 +40,7 @@ the change is meant to stop (layer-hopping by invite), so it's gone. SLLCM 1.5.0
     other one (a greyed one /chatwho'd and joined again every 2 min) and sends share found / vouch in all of them.
 - Fields are `:`-separated, with no pipes. x/y are integers 0-9999 (map coords x 10000). t = GetServerTime()
   when the node was seen. phase = digits only (`0` from 1.5.0). fac = `A` or `H`.
-  - `R:1:fac:phase:mapID:x:y:t`: one sighting
+  - `R:1:fac:phase:mapID:x:y:t[:tag]`: one sighting (tag: SLLCM 1.7.3+, see above)
   - `Q:1:fac:phase`: before 1.5.0, "what do you have for this phase?" Ignored now.
   - `S:1:fac:phase:mapID,x,y,t;mapID,x,y,t;...`: before 1.5.0, the reply to Q. Still read, never sent.
 - Receivers ignore a sighting older than 90 minutes (older clients' S replies hold that long) and any t more than
@@ -43,16 +57,16 @@ the change is meant to stop (layer-hopping by invite), so it's gone. SLLCM 1.5.0
 SLLCM only; Mapzeroth can ignore all four. No phase field (receivers that need one, Mapzeroth and older SLLCM,
 drop these at their digits-only phase check).
 - `F:1:fac`: "what have you found that isn't in Data.lua?" (`/sllcm share found`, dev copy only).
-- `L:1:fac:mapID,x,y;...`: locations the sender's Data.lua lacks, max 15 per message. Receivers learn them as
-  shared locations (`SkyborneMarkerDB.shared`), whether they asked or not.
-- An F is answered once a session, after 4-20 s: self-found locations first, then shared ones (SLLCM 1.3.0+; before
-  that self-found only). One L at a time, each built just before it goes, leaving out what any L heard so far had,
-  so clients holding the same shared locations don't all send every one.
+- `L:1:fac:mapID,x,y;...[:tag]`: locations the sender's Data.lua lacks, max 15 per message. The dev copy learns
+  them as shared locations (`SkyborneMarkerDB.shared`); up to 1.7.2 every client did, whether it asked or not.
+- An F is answered once a session, after 4-20 s: self-found locations only (1.7.3+; 1.3.0-1.7.2 added shared ones).
+  One L at a time, each built just before it goes, leaving out what any L heard so far had (only the dev copy hears
+  L's from 1.7.3, so in practice each client sends all of its own).
 - Unasked L (SLLCM 1.3.0+), self-found only: due at login unless this client last sent an L under 20 h ago
   (`SkyborneMarkerDB.foundSentAt`). Sent 30-90 s after the channel is first heard (Forever's refusals), leaving
   out what L's heard had; not at all if this session already answered an F.
 - `VQ:1:fac` (SLLCM 1.4.0+): "which Data.lua nodes have you seen lately?" (`/sllcm share vouch`, dev copy only).
-- `V:1:fac:mapID,active,sum,bits;...` (SLLCM 1.4.0+): vouches, the answer to a VQ: once a session, 4-20 s after
+- `V:1:fac:mapID,active,sum,bits;...[:tag]` (SLLCM 1.4.0+): vouches, the answer to a VQ: once a session, 4-20 s after
   it. Never unasked, never for an F. For each zone the sender heard any sighting in:
   - `active`: days in the last 60 with any R / S / own sighting in the zone, base 36, capped at 35. A day runs
     from 10:00 UTC, so an American evening counts once (UTC midnight split it in two).
@@ -61,8 +75,8 @@ drop these at their digits-only phase check).
   - `bits`: one per node in list order, 6 a char (`A-Za-z0-9+/` = 0-63, low bit first), trailing `A`s cut.
     1 = the sender saw it with fewer than 5 of the zone's active days since.
   - Every answerer sends all of its own; nothing is left out for others' V's (each is separate evidence).
-  - Receivers skip a zone whose `sum` differs from theirs (another release's list). Merged into
-    `SkyborneMarkerDB.vouch`, kept 14 days; `/sllcm export` lists Data.lua nodes nobody vouched for in a zone
+  - The dev copy skips a zone whose `sum` differs from its own (another release's list). Merged into
+    `SkyborneMarkerDB.vouch` (and `vouchNew` if tagged), kept 14 days; `/sllcm export` lists Data.lua nodes nobody vouched for in a zone
     with 5+ active days (ours or an answerer's) as suspect.
 
 ## Detection

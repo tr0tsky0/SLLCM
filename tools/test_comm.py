@@ -13,13 +13,14 @@ COMM = (ROOT / "SkyborneLeyLineConvergenceMarker" / "Comm.lua").read_text(encodi
 WATCH = (ROOT / "SkyborneLeyLineConvergenceMarker" / "Watch.lua").read_text(encoding="utf-8")  # dev copy's commands
 NOW = 1_800_000_000
 ZONE, CONTINENT, PHASE = 1413, 1414, "3301"  # PHASE: an older client's layer in its R / S
+TAG = "1.7.3"  # our version, last in each R, L and V we send
 
 
 def world(sharing=True, before_login=None, dev=True, addon="SLLCM"):
     L = lupa.LuaRuntime(unpack_returned_tuples=True)
     g = L.globals()
     state = {"sent": [], "timers": [], "learned": [], "stamped": [], "retired": [],
-             "vouches": [], "merged": [], "last_seen": None}
+             "vouches": [], "merged": [], "last_seen": None, "tags": [], "vtags": []}
     L.execute("""
       _frames = {}
       function CreateFrame()
@@ -50,6 +51,7 @@ def world(sharing=True, before_login=None, dev=True, addon="SLLCM"):
     g.GetTime = lambda: 100.0
     g.Ambiguate = lambda name, mode: name
     g.UnitName = lambda unit: ("Me", "")
+    g.C_AddOns = L.table_from({"GetAddOnMetadata": lambda a, f: TAG if f == "Version" else None})
     g.IsInInstance = lambda: False
     g.GetChannelName = lambda name: 5
     g.WorldMapFrame = L.table_from({"IsShown": lambda self: False})
@@ -88,12 +90,13 @@ def world(sharing=True, before_login=None, dev=True, addon="SLLCM"):
     ns.Faction = lambda: L.table_from({"key": "LeyLines"})
     ns.Near = lambda m, x1, y1, x2, y2: abs(x1 - x2) < 0.02 and abs(y1 - y2) < 0.02
     ns.ZoneSizeYards = lambda m: (1000, 1000)  # Watch.lua saves zone sizes at login
-    ns.LearnShared = lambda m, x, y: state["learned"].append((m, x, y))
+    ns.LearnShared = lambda m, x, y, tag=None: state["learned"].append((m, x, y)) or state["tags"].append(tag)
     ns.StampSeen = lambda m, x, y, t: state["stamped"].append((m, round(x, 4), round(y, 4), t))
     ns.LastSeen = lambda m, x, y: state["last_seen"]
     ns.IsRetired = lambda k, m, x, y: (m, round(x, 4), round(y, 4)) in state["retired"]
     ns.VouchEntries = lambda: L.table_from(state["vouches"])
-    ns.MergeVouch = lambda e: state["merged"].append(e) or (False if e.startswith("9") else True)
+    ns.MergeVouch = lambda e, tag=None: (state["merged"].append(e) or state["vtags"].append(tag)
+                                         or (False if e.startswith("9") else True))
     ns.Print = lambda *a: None
     ns.Provider = L.table_from({"RefreshAllData": lambda self: None})
 
@@ -116,6 +119,10 @@ def world(sharing=True, before_login=None, dev=True, addon="SLLCM"):
     return hear, None, state, db
 
 
+def dev_world(**k):
+    return world(addon="SLLCM-Dev", **k)
+
+
 def R(t, x=5000, y=5000, m=ZONE):
     return "R:1:A:%s:%d:%d:%d:%d" % (PHASE, m, x, y, NOW - t)
 
@@ -130,7 +137,7 @@ def main():
     # sightings, no phases: our own goes out at once with phase 0, and is stamped and learned
     hear, _, state, db = world()
     state["sight"]()
-    check("own sighting goes out at once, phase 0", state["sent"] == ["R:1:A:0:%d:5000:5000:%d" % (ZONE, NOW)],
+    check("own sighting goes out at once, phase 0", state["sent"] == ["R:1:A:0:%d:5000:5000:%d:%s" % (ZONE, NOW, TAG)],
           str(state["sent"]))
     check("...stamped last seen", state["stamped"] == [(ZONE, 0.5, 0.5, NOW)], str(state["stamped"]))
     check("...and learned", state["learned"] == [(ZONE, 0.5, 0.5)], str(state["learned"]))
@@ -141,22 +148,22 @@ def main():
     check("sharing off: nothing sent", not state["sent"], str(state["sent"]))
 
     # an older client's R and S carry its layer: read the same as ours, whatever the phase
-    hear, _, state, db = world()
+    hear, _, state, db = dev_world()
     hear(R(300, x=7000, y=6000))
     hear("R:1:A:0:%d:2000:2000:%d" % (ZONE, NOW - 60))
     check("heard R's are stamped, any phase", state["stamped"] == [(ZONE, 0.7, 0.6, NOW - 300),
                                                                    (ZONE, 0.2, 0.2, NOW - 60)], str(state["stamped"]))
     check("...and learned", len(state["learned"]) == 2, str(state["learned"]))
-    hear, _, state, db = world()
+    hear, _, state, db = dev_world()
     hear("S:1:A:%s:%d,5000,5000,%d;%d,7000,7000,%d" % (PHASE, ZONE, NOW - 300, ZONE, NOW - 200))
     check("an older client's S: every entry stamped", len(state["stamped"]) == 2, str(state["stamped"]))
-    hear, _, state, db = world()
+    hear, _, state, db = dev_world()
     hear(R(2 * 3600))
     check("a sighting over 90 min old is ignored", not state["stamped"], str(state["stamped"]))
-    hear, _, state, db = world()
+    hear, _, state, db = dev_world()
     hear(R(300, m=CONTINENT))
     check("a continent R lands on the zone", state["stamped"] == [(ZONE, 0.5, 0.5, NOW - 300)], str(state["stamped"]))
-    hear, _, state, db = world()
+    hear, _, state, db = dev_world()
     hear("R:1:H:%s:%d:5000:5000:%d" % (PHASE, ZONE, NOW))
     check("the other faction's R is ignored", not state["stamped"], str(state["stamped"]))
 
@@ -192,9 +199,10 @@ def main():
     # an F answer: self-found locations recorded on the continent map go out on the zone, and are checked
     # against Data.lua and the L answers heard meanwhile there (the mock puts any continent point at 0.50, 0.50)
     for name, has_data, heard, want in [
-        ("a continent-recorded find goes out on the zone", False, None, ["L:1:A:%d,5000,5000" % ZONE]),
+        ("a continent-recorded find goes out on the zone", False, None, ["L:1:A:%d,5000,5000:%s" % (ZONE, TAG)]),
         ("...not if Data.lua has it there", True, None, []),
-        ("...nor if an L heard meanwhile had it on the zone", False, "L:1:A:%d,5000,5000" % ZONE, []),
+        ("...even if an L heard meanwhile had it (a release copy ignores L's)", False,
+         "L:1:A:%d,5000,5000" % ZONE, ["L:1:A:%d,5000,5000:%s" % (ZONE, TAG)]),
     ]:
         hear, at, state, db = world()
         if not has_data:
@@ -209,7 +217,7 @@ def main():
         check(name, sent == want, str(sent))
 
     # last seen: every heard sighting is stamped; a retired find isn't passed on
-    hear, at, state, db = world()
+    hear, at, state, db = dev_world()
     hear(R(300, x=7000, y=6000))
     check("a heard R stamps last seen", state["stamped"] == [(ZONE, 0.7, 0.6, NOW - 300)], str(state["stamped"]))
     hear, at, state, db = world()
@@ -220,7 +228,7 @@ def main():
     for fn in list(state["timers"]):
         fn()
     sent = [m for m in state["sent"] if m.startswith("L:")]
-    check("a retired find isn't sent in an F answer", sent == ["L:1:A:%d,3000,3000" % ZONE], str(sent))
+    check("a retired find isn't sent in an F answer", sent == ["L:1:A:%d,3000,3000:%s" % (ZONE, TAG)], str(sent))
 
     # vouches: answering a VQ sends all of ours, packed under 255 bytes; a heard V is merged entry by entry
     hear, at, state, db = world()
@@ -236,15 +244,17 @@ def main():
         state["timers"].pop(0)()
         hear("Z:1:A")
     vs = [m for m in state["sent"] if m.startswith("V:")]
-    got = [e for m in vs for e in m[len("V:1:A:"):].split(";")]
+    got = [e for m in vs for e in m[len("V:1:A:"):].rsplit(":", 1)[0].split(";")]
     check("an F is answered with every vouch", got == state["vouches"], "%d of 30" % len(got))
     check("...in V's under 255 bytes", len(vs) > 1 and all(len(m) <= 255 for m in vs), str([len(m) for m in vs]))
-    state["merged"].clear()
+    hear2, _, state2, _ = dev_world()
+    hear2("VQ:1:A", sender="Asker")
     for m in vs:
-        hear(m, sender="Answerer")
+        hear2(m, sender="Answerer")
+    state["merged"] = state2["merged"]
     check("an answer split over %d V's is merged whole" % len(vs), state["merged"] == state["vouches"],
           "%d of 30" % len(state["merged"]))
-    hear, at, state, db = world()
+    hear, at, state, db = dev_world()
     hear("V:1:A:1413,5,abc,Q")
     check("an unasked V is ignored", not state["merged"], str(state["merged"]))
     hear("VQ:1:A", sender="Asker")
@@ -268,8 +278,8 @@ def main():
     check("...nor one after the window", not state["merged"], str(state["merged"]))
 
     # one sender teaches at most 100 new locations a session; a second sender still teaches
-    hear, at, state, db = world()
-    state["ns"].LearnShared = lambda m, x, y: state["learned"].append((m, x, y)) or True
+    hear, at, state, db = dev_world()
+    state["ns"].LearnShared = lambda m, x, y, tag=None: state["learned"].append((m, x, y)) or True
     for i in range(12):
         hear("L:1:A:" + ";".join("%d,%d,%d" % (ZONE, 100 + i * 15 + j, 100) for j in range(15)))
     check("one sender: 100 new locations, then no more", len(state["learned"]) == 100, str(len(state["learned"])))
@@ -280,6 +290,47 @@ def main():
     for fn in list(state["timers"]):
         fn()
     check("no vouches: no V", not [m for m in state["sent"] if m.startswith("V:")], str(state["sent"]))
+
+    # 1.7.3: a release copy reads no reports (R, S, L, V), but still answers F and VQ
+    hear, at, state, db = world()
+    hear(R(300, x=7000, y=6000))
+    hear("S:1:A:%s:%d,5000,5000,%d" % (PHASE, ZONE, NOW - 300))
+    hear("L:1:A:%d,2000,2000" % ZONE)
+    hear("VQ:1:A", sender="Asker")
+    hear("V:1:A:1413,5,abc,Q")
+    check("release copy: heard R / S / L / V are ignored",
+          not state["stamped"] and not state["learned"] and not state["merged"],
+          "stamped=%s learned=%s merged=%s" % (state["stamped"], state["learned"], state["merged"]))
+    state["vouches"].append("1413,5,abc,Q")
+    for fn in list(state["timers"]):
+        fn()
+    check("...but a VQ is answered, with our version last", "V:1:A:1413,5,abc,Q:%s" % TAG in state["sent"],
+          str(state["sent"]))
+
+    # dev copy: each location and vouch keeps the sender's version, "old" (nil for vouches) without one
+    hear, at, state, db = dev_world()
+    hear(R(300, x=7000, y=6000))
+    hear(R(300, x=2000, y=2000) + ":" + TAG)
+    hear("L:1:A:%d,3000,3000" % ZONE)
+    hear("L:1:A:%d,4000,4000:%s" % (ZONE, TAG))
+    check("dev copy: learned locations keep the sender's version", state["tags"] == ["old", TAG, "old", TAG],
+          str(state["tags"]))
+    hear("VQ:1:A", sender="Asker")
+    hear("V:1:A:1413,5,abc,Q", sender="Old Client")
+    hear("V:1:A:1413,5,abc,Q:%s" % TAG, sender="New Client")
+    check("...vouches too", state["vtags"] == [None, TAG] and state["merged"] == ["1413,5,abc,Q"] * 2,
+          str(state["vtags"]) + str(state["merged"]))
+
+    # a release copy forgets what it learned from others, once; the dev copy keeps it
+    def learned_before(db, L):
+        db.shared.LeyLines[ZONE] = L.eval("{ { 0.2, 0.2, 1 } }")
+    hear, at, state, db = world(before_login=learned_before)
+    check("release copy: locations learned from others are cleared at login",
+          not list(db.shared.LeyLines.keys()) and db.sharedCleared, str(list(db.shared.LeyLines.keys())))
+    hear, at, state, db = world(before_login=lambda db, L: (learned_before(db, L), setattr(db, "sharedCleared", True)))
+    check("...only once", list(db.shared.LeyLines.keys()) == [ZONE], str(list(db.shared.LeyLines.keys())))
+    hear, at, state, db = dev_world(before_login=learned_before)
+    check("...but not in the dev copy", list(db.shared.LeyLines.keys()) == [ZONE], str(list(db.shared.LeyLines.keys())))
 
     # the asking commands are the dev copy's (Watch.lua); the release copy has no found / vouch / test
     hear, at, state, db = world()
@@ -296,7 +347,7 @@ def main():
     # unasked L after login: self-found locations Data.lua lacks, once the channel is heard, at most every 20 h
     def find_far(db, L):  # a self-found node Data.lua (0.50, 0.50) doesn't have
         db.found.LeyLines[ZONE] = L.eval("{ { 0.2, 0.2 } }")
-    want = ["L:1:A:%d,2000,2000" % ZONE]
+    want = ["L:1:A:%d,2000,2000:%s" % (ZONE, TAG)]
 
     def lsent(state):
         return [m for m in state["sent"] if m.startswith("L:")]
@@ -306,7 +357,8 @@ def main():
         ("...nothing before anything is heard", None, [], []),
         ("...not again within 20 h of the last", 3600, [R(60)], []),
         ("...but after that, yes", 21 * 3600, [R(60)], want),
-        ("...not if an L heard meanwhile had it", None, [R(60), "L:1:A:%d,2000,2000" % ZONE], []),
+        ("...even if an L heard meanwhile had it (a release copy ignores L's)", None,
+         [R(60), "L:1:A:%d,2000,2000" % ZONE], want),
         ("...and only once with an F answered meanwhile", None, [R(60), "F:1:A"], want),
     ]:
         def before(db, L, ago=sent_ago):
@@ -340,7 +392,7 @@ def main():
             limit -= 1
 
     def entries(msgs):
-        return [e for m in msgs for e in m.split(":", 3)[3].split(";")]
+        return [e for m in msgs for e in m.split(":")[3].split(";")]
 
     hear, at, state, db = world(before_login=with_shared(2))
     hear(R(60))
@@ -351,23 +403,20 @@ def main():
     hear("F:1:A", sender="Asker")
     run_all(state)
     got = entries(lsent(state))
-    check("F answer: own find first, then shared ones",
-          got == ["%d,2000,2000" % ZONE, "%d,500,8000" % ZONE, "%d,800,8000" % ZONE], str(got))
+    check("F answer: own finds only, never locations learned from others", got == ["%d,2000,2000" % ZONE], str(got))
 
-    # 20 shared: the first L takes 15 (our find + 14); one heard before the second part covers 2 of the other 6
-    hear, at, state, db = world(before_login=with_shared(20))
+    # 20 own finds: the first L takes 15, the rest go in a second
+    def many_finds(db, L):
+        db.found.LeyLines[ZONE] = L.eval("{ %s }" % ", ".join("{ %.2f, 0.8 }" % (0.05 + i * 0.03) for i in range(20)))
+    hear, at, state, db = world(before_login=many_finds)
     hear("F:1:A", sender="Asker")
-    while not lsent(state):  # the waits (the unasked L's, skipped, then the F answer's): the first part goes
-        state["timers"].pop(0)()
-    first = entries(lsent(state))
-    hear("L:1:A:%d,5300,8000;%d,5600,8000" % (ZONE, ZONE))
     run_all(state)
-    rest = entries(lsent(state))[len(first):]
-    check("F answer goes in parts of 15", len(first) == 15, str(first))
-    check("...a later part leaves out what an L heard meanwhile had", len(rest) == 4
-          and "%d,5300,8000" % ZONE not in rest and "%d,5600,8000" % ZONE not in rest, str(rest))
-    check("...and nothing is sent twice", len(set(first + rest)) == len(first + rest), str(first + rest))
-
+    parts = [entries([m]) for m in lsent(state)]
+    got = [e for part in parts for e in part]
+    check("F answer goes in parts of 15", [len(part) for part in parts] == [15, 5], str([len(part) for part in parts]))
+    check("...and nothing is sent twice", len(set(got)) == 20, str(got))
+    check("...each L under 255 bytes, ending with our version",
+          all(len(m) <= 255 and m.endswith(":" + TAG) for m in lsent(state)), str(lsent(state)))
     # the channel: greyed out (still listed, every send refused), then a notice that we left it
     # who_drops: the server answers our /chatwho with INVALID_NAME and the client drops the channel (11 Nov)
     def channel_world(greyed=True, listed=True, who_drops=False):
@@ -540,7 +589,7 @@ def main():
     state["result"] = 0
     state["ns"].SetCrowdEnabled(True)  # turning sharing on again: try now
     state["sight"]()
-    check("...turning sharing on again sends at once", state["sent"][-1:] == ["R:1:A:0:%d:5000:5000:%d" % (ZONE, NOW)], str(state["sent"]))
+    check("...turning sharing on again sends at once", state["sent"][-1:] == ["R:1:A:0:%d:5000:5000:%d:%s" % (ZONE, NOW, TAG)], str(state["sent"]))
     check("...a Success return alone isn't \"working again\"",
           not any("working again" in p for p in state["printed"]), str(state["printed"]))
     hear(state["sent"][-1], sender="Me")  # our echo
@@ -567,7 +616,7 @@ def main():
     sent = len(state["sent"])
     state["sight"]()
     check("...and nothing more is sent", len(state["sent"]) == sent, str(state["sent"][sent:]))
-    own = "R:1:A:0:%d:5000:5000:%d" % (ZONE, NOW)
+    own = "R:1:A:0:%d:5000:5000:%d:%s" % (ZONE, NOW, TAG)
     hear("Z:1:A", sender="Someone")  # the channel carries again
     check("...the refused sighting goes out once the channel is heard, just once", state["sent"][sent:] == [own],
           str(state["sent"][sent:]))

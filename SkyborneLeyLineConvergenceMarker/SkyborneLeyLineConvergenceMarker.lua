@@ -388,13 +388,15 @@ local function PruneSeen()
     end
   end
   -- vouches (below): a zone goes once nothing in it is newer than VOUCH_KEEP
-  for _, maps in pairs(db.vouch) do
-    for mapID, v in pairs(maps) do
-      local newest = v.activeAt or 0
-      for i, t in pairs(v.seen or {}) do
-        if now - t > VOUCH_KEEP then v.seen[i] = nil elseif t > newest then newest = t end
+  for _, store in ipairs({ db.vouch, db.vouchNew }) do
+    for _, maps in pairs(store) do
+      for mapID, v in pairs(maps) do
+        local newest = v.activeAt or 0
+        for i, t in pairs(v.seen or {}) do
+          if now - t > VOUCH_KEEP then v.seen[i] = nil elseif t > newest then newest = t end
+        end
+        if now - newest > VOUCH_KEEP then maps[mapID] = nil end
       end
-      if now - newest > VOUCH_KEEP then maps[mapID] = nil end
     end
   end
 end
@@ -465,15 +467,24 @@ function ns.VouchEntries()
   return out
 end
 
--- One heard V entry. Returns true if used, false if the zone's list differs from ours (another release).
-function ns.MergeVouch(entry)
+-- One heard V entry (dev copy). Returns true if used, false if the zone's list differs from ours (another release).
+-- Merged into db.vouch from every answerer; also into db.vouchNew when it came with a version tag (tag: 1.7.3+,
+-- clients that learn nothing from others, so their vouches are their own sightings only).
+local MergeInto
+function ns.MergeVouch(entry, tag)
   local mapID, active, sum, bits = strsplit(",", entry)
   mapID, active = tonumber(mapID), tonumber(active or "", 36)
   local key = Faction().key
   local list = mapID and SLLCM_Data[key][mapID]
   if not (list and active and sum and bits) then return end
   if ZoneSum(list) ~= sum then return false end
-  local now, maps = GetServerTime(), db.vouch[key]
+  MergeInto(db.vouch[key], mapID, active, sum, bits)
+  if tag then MergeInto(db.vouchNew[key], mapID, active, sum, bits) end
+  return true
+end
+
+MergeInto = function(maps, mapID, active, sum, bits)
+  local now = GetServerTime()
   local v = maps[mapID]
   if not v or v.sum ~= sum then
     v = { sum = sum, active = 0, activeAt = 0, answers = 0, seen = {} }
@@ -488,7 +499,6 @@ function ns.MergeVouch(entry)
       n = math.floor(n / 2)
     end
   end
-  return true
 end
 
 -- The crowd's view of Data.lua node i: vouched (someone saw it lately), and the zone's busiest answerer's active days
@@ -520,11 +530,13 @@ function ns.NearestKnown(mapID, x, y)
   return bx, by
 end
 
--- Locations learned from other players' sightings: SkyborneMarkerDB.shared[dataKey][mapID] = { {x, y, t}, ... },
+-- Locations learned from other players' sightings: SkyborneMarkerDB.shared[dataKey][mapID] = { {x, y, t, tag}, ... },
 -- t the server time it was last heard (sighted or in an L); PruneSeen drops one not heard or sighted in KEEP_DAYS.
--- Kept apart from db.found so "self-found only" stays self-found; not learned at all while it's on.
+-- tag: the version of the client it was last heard from ("old": before 1.7.3, which passed on what it learned).
+-- Kept apart from db.found so "self-found only" stays self-found; not learned at all while it's on. Since 1.7.3
+-- only the dev copy hears reports, so other copies learn nothing here.
 -- true if the location was new.
-function ns.LearnShared(mapID, x, y)
+function ns.LearnShared(mapID, x, y, tag)
   if not db or db.selfOnly then return end
   local key = Faction().key
   local shared = db.shared[key]
@@ -533,10 +545,12 @@ function ns.LearnShared(mapID, x, y)
   local known = FindNear(shared[mapID], mapID, x, y)
   if known then
     known[3] = GetServerTime()
+    -- a 1.7.3+ client's word beats an older one's
+    if tag and (known[4] == nil or known[4] == "old") then known[4] = tag end
     return
   end
   shared[mapID] = shared[mapID] or {}
-  table.insert(shared[mapID], { x, y, GetServerTime() })
+  table.insert(shared[mapID], { x, y, GetServerTime(), tag })
   return true
 end
 
@@ -625,16 +639,17 @@ local category, crowdSetting
 
 -- shared by the settings checkbox and the first-run popup
 local SHARE_TEXT = "When one of your Skyborne characters finds an Elemental Convergence or Leyline with its racial, "
-  .. "its location is sent to other users of the addon, so new locations show up on their map. You will get "
-  .. "theirs as well."
+  .. "its location is reported to the addon's author, along with which known nodes you have seen lately. That's how "
+  .. "new nodes get added and bad ones removed in addon updates."
 
 -- the details behind it: the settings checkbox's tooltip and the popup's "How it works" link
 local HOW_TITLE = "How sharing works"
 local HOW_TEXT = "Sharing uses WoW's built-in addon messages on a hidden chat channel for your faction. Everything "
   .. "goes through Blizzard's own servers: no outside server, no web traffic.\n\n"
-  .. "A sighting sends only the map, position and time seen, for example:\n"
-  .. "R:1:H:0:1413:5496:3462:1791831931\n\n"
-  .. "Nothing about your character, gear or account is sent. New node locations learned from others are kept.\n\n"
+  .. "A sighting sends only the map, position, time seen and addon version, for example:\n"
+  .. "R:1:H:0:1413:5496:3462:1791831931:1.7.3\n\n"
+  .. "Nothing about your character, gear or account is sent. Other players' reports aren't shown on your map: "
+  .. "new nodes arrive with addon updates.\n\n"
   .. "Turning sharing off leaves the channel, so nothing is sent or received."
 
 local function ShowHowItWorks(owner)
@@ -659,7 +674,7 @@ local function InitSettings()
     "Only Skyborne can see leylines and elemental convergences, so pins are hidden on other characters. Check this to show them anyway.")
 
   crowdSetting = Settings.RegisterAddOnSetting(category, "LEYLINEMARKER_CROWD", "crowd", db,
-    Settings.VarType.Boolean, "Share sightings with other users", false)
+    Settings.VarType.Boolean, "Report sightings for map updates", false)
   crowdSetting:SetValueChangedCallback(function(_, value)
     db.crowdAsked = true
     ns.SetCrowdEnabled(value)
@@ -736,7 +751,7 @@ local function BuildAskFrame()
   text:SetWidth(ASK_WIDTH - 2 * ASK_PAD)
   text:SetJustifyH("CENTER")
   text:SetText("|cff66ccffSkyborne Leyline & Convergence Marker|r\n\n"
-    .. "Share sightings with other players using this addon?\n\n"
+    .. "Report your sightings to help keep the node list up to date?\n\n"
     .. SHARE_TEXT .. "\n\n"
     .. "You can change this later in Addon Settings or with /sllcm.")
   f.text = text
@@ -970,7 +985,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2, spellID)
   if event == "ADDON_LOADED" and arg1 == ADDON then
     SkyborneMarkerDB = SkyborneMarkerDB or {}
     db = SkyborneMarkerDB
-    for _, field in ipairs({ "found", "shared", "seen", "activeDays", "vouch" }) do
+    for _, field in ipairs({ "found", "shared", "seen", "activeDays", "vouch", "vouchNew" }) do
       db[field] = db[field] or {}
       for _, f in pairs(FACTIONS) do
         db[field][f.key] = db[field][f.key] or {}

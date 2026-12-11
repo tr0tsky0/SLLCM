@@ -1,18 +1,22 @@
--- Crowdsourced sightings: when the racial or a minimap scan confirms a node, broadcast it on a hidden channel with
--- the server time. Others learn the location and stamp it last seen (for spotting bad locations).
+-- Reporting to the dev copy: when the racial confirms a node, it goes out on a hidden channel with the server time,
+-- and every client answers the dev copy's found / vouch asks. Since 1.7.3 only the dev copy (loaded as "...-Dev")
+-- reads R, S, L and V: other clients keep their own finds and sightings and learn nothing from other players, so a
+-- bad report can't spread (older clients passed every L they heard on in their next F answer, and junk grew from
+-- round to round). New locations reach players through Data.lua.
 -- No phases: the 1.60.1 hotfix obfuscates creature GUIDs, so the layer can't be read or compared any more.
 --
--- Messages (":" separated, no pipes):
---   R:v:fac:phase:mapID:x:y:t          one sighting (x, y as 0-9999). We send phase NO_PHASE; older clients sent
+-- Messages (":" separated, no pipes). tag: the sender's addon version (CLIENT), sent since 1.7.3, so the dev copy
+-- can tell those clients from older ones (no tag), which still pass on what they learn from others:
+--   R:v:fac:phase:mapID:x:y:t:tag      one sighting (x, y as 0-9999). We send phase NO_PHASE; older clients sent
 --                                      the layer, and read ours as a phase they're never in
 --   S:v:fac:phase:mapID,x,y,t;...      older clients' reply to a Q (no longer sent or answered): read like R's
 --   F:v:fac                            "what have you found that isn't in Data.lua?" (/sllcm share found, dev copy)
---   L:v:fac:mapID,x,y;...              reply to F: self-found, then shared locations, learned as shared ones.
---                                      Self-found only, sent unasked after login (ANNOUNCE_*), at most once per
---                                      ANNOUNCE_GAP
+--   L:v:fac:mapID,x,y;...:tag          reply to F: self-found only since 1.7.3 (older clients add shared ones).
+--                                      Also sent unasked after login (ANNOUNCE_*), at most once per ANNOUNCE_GAP
 --   VQ:v:fac                           "which Data.lua nodes have you seen lately?" (/sllcm share vouch, dev copy)
---   V:v:fac:mapID,active,sum,bits;...  reply to VQ, per zone (see ns.VouchEntries). Never unasked; merged only
+--   V:v:fac:mapID,active,sum,bits;...:tag  reply to VQ, per zone (see ns.VouchEntries). Never unasked; merged only
 --                                      within VOUCH_WINDOW of a VQ, each zone once per sender.
+-- Older clients split at most 5 fields and ignore what follows the ones they know, so the tag doesn't break them.
 -- Ignored: Q (older clients asking about their phase), and Skyborne Compass's per-phase "not there"s (XM / XS).
 
 local ADDON, ns = ...
@@ -21,6 +25,12 @@ local PREFIX = "SLLCM"
 local CHANNEL_BASE = "SLLCMShare"  -- + A / H: one channel per faction
 local VERSION = "1"
 local NO_PHASE = "0"         -- the R's phase field: kept so older clients still parse it
+-- the dev copy reads reports; every other copy only sends them and answers its asks
+local DEV = ADDON:find("%-Dev$") ~= nil
+-- our addon version, last in each R, L and V (see above); only letters, digits, "." and "-" survive
+local GetMetadata = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+local CLIENT = tostring(GetMetadata and GetMetadata(ADDON, "Version") or "?"):gsub("[^%w%.%-]", "")
+if CLIENT == "" then CLIENT = "?" end
 local MAX_AGE = 90 * 60      -- a heard sighting older than this is ignored (older clients' S replies held this long)
 local MAX_FOUND_PER_REPLY = 15 -- entries per L message, keeps it under 255 bytes
 -- Our self-found locations Data.lua lacks go out unasked, as an L, this long after the channel is first heard this
@@ -415,7 +425,7 @@ SendHeld = function()
   local msgs, now = held, GetServerTime()
   held = {}
   for _, msg in ipairs(msgs) do
-    local t = tonumber(msg:match(":(%d+)$"))
+    local t = tonumber((select(8, strsplit(":", msg)))) -- R:v:fac:phase:mapID:x:y:t:tag
     if t and now - t < MAX_AGE - 60 then Send(msg) end
   end
 end
@@ -452,10 +462,11 @@ end
 -- map. Honest senders stay far below it (an unasked L is its own finds Data.lua lacks).
 local MAX_LEARN_PER_SENDER = 100
 local learnedFrom = {}
-local function Learn(mapID, x, y, sender)
+-- tag: the sender's version (from its R or L), "old" without one; saved with the location in the dev copy
+local function Learn(mapID, x, y, sender, tag)
   local n = sender and learnedFrom[sender] or 0
   if n >= MAX_LEARN_PER_SENDER then return end
-  local new = ns.LearnShared(mapID, x, y)
+  local new = ns.LearnShared(mapID, x, y, sender and (tag or "old"))
   if new and sender then
     learnedFrom[sender] = n + 1
     if n + 1 == MAX_LEARN_PER_SENDER then
@@ -465,13 +476,14 @@ local function Learn(mapID, x, y, sender)
   return new
 end
 
--- A sighting, ours or heard (sender: who from): stamped last seen, and its location learned if new
-local function Add(mapID, x, y, t, mine, sender)
+-- A sighting, ours or heard (sender: who from; heard only in the dev copy): stamped last seen, and its location
+-- learned if new
+local function Add(mapID, x, y, t, mine, sender, tag)
   mapID, x, y = Valid(mapID, x, y, t)
   if not mapID then return end
   if ns.Watch then ns.Watch(mapID, x, y, t, mine) end -- dev copy only
   ns.StampSeen(mapID, x, y, t)
-  if Learn(mapID, x, y, sender) and WorldMapFrame:IsShown() and WorldMapFrame:GetMapID() == mapID then
+  if Learn(mapID, x, y, sender, tag) and WorldMapFrame:IsShown() and WorldMapFrame:GetMapID() == mapID then
     ns.Provider:RefreshAllData()
   end
 end
@@ -481,8 +493,8 @@ local DevSendOthers -- dev copy: also into our other overflow channels (set belo
 -- Our own sighting: kept whether sharing is on or not (Send does nothing while it's off)
 function ns.OnConfirmed(mapID, x, y, t)
   Add(mapID, x, y, t, true)
-  local msg = format("R:%s:%s:%s:%d:%d:%d:%d", VERSION, FactionTag(), NO_PHASE, mapID,
-    math.floor(x * 10000 + 0.5), math.floor(y * 10000 + 0.5), t)
+  local msg = format("R:%s:%s:%s:%d:%d:%d:%d:%s", VERSION, FactionTag(), NO_PHASE, mapID,
+    math.floor(x * 10000 + 0.5), math.floor(y * 10000 + 0.5), t, CLIENT)
   Send(msg)
   DevSendOthers(msg)
 end
@@ -560,7 +572,7 @@ local function SendFound(covered, why, withShared, check, announce, sent)
     return
   end
   if announce then announceOut = announceOut + 1 end
-  Send(format("L:%s:%s:%s", VERSION, FactionTag(), table.concat(entries, ";")))
+  Send(format("L:%s:%s:%s:%s", VERSION, FactionTag(), table.concat(entries, ";"), CLIENT))
   C_Timer.After(SEND_GAP, function() SendFound(covered, why, withShared, check, announce, sent + #entries) end)
 end
 
@@ -605,13 +617,13 @@ end
 
 -- Our vouches, every zone we have any, packed into as few V's as fit. Nothing is left out for others' V's:
 -- each answerer's verdict is its own evidence.
-local VOUCH_ROOM = 240 - #"V:1:A:"
+local VOUCH_ROOM = 240 - #"V:1:A:" - #CLIENT - 1
 local function SendVouches()
   if not (Enabled() and not Paused()) then return end
   local parts, n = {}, 0
   local function Flush()
     if #parts == 0 then return end
-    Send(format("V:%s:%s:%s", VERSION, FactionTag(), table.concat(parts, ";")))
+    Send(format("V:%s:%s:%s:%s", VERSION, FactionTag(), table.concat(parts, ";"), CLIENT))
     parts, n = {}, 0
   end
   local entries = ns.VouchEntries()
@@ -623,13 +635,14 @@ local function SendVouches()
   Debug("answering VQ: vouches for %d zone(s)", #entries)
 end
 
-local function OnFoundMessage(kind, list, sender)
+-- tag: the sender's version, last in its L or V (nil: a client older than 1.7.3)
+local function OnFoundMessage(kind, list, sender, tag)
   if kind == "F" then
-    -- self-found and shared locations: with many clients holding the same shared ones, the waits spread wider
-    -- than an S answer's, so the first answers' L's are heard before most others start
+    -- self-found only since 1.7.3: a location learned from others is someone else's claim, and passing those on is
+    -- how bad ones spread. The waits are spread so the channel isn't hit all at once.
     if foundAnswered then return end
     foundAnswered = true
-    StartFound(4 + math.random() * FOUND_SPREAD, "answering F", true)
+    StartFound(4 + math.random() * FOUND_SPREAD, "answering F", false)
   elseif kind == "VQ" then
     OpenVouchWindow()
     if vouchAnswered then return end
@@ -650,12 +663,14 @@ local function OnFoundMessage(kind, list, sender)
         repeated = repeated + 1
       else
         if zone then zones[zone] = true end
-        local ok = ns.MergeVouch(entry)
+        local ok = ns.MergeVouch(entry, tag)
         if ok then used = used + 1 elseif ok == false then other = other + 1 end
       end
     end
     if repeated > 0 then Debug("V from %s: %d zone(s) already answered, skipped", sender, repeated) end
-    if vouchAsked then FoundPrint("vouches from %s: %d zone(s), %d skipped (other release)", sender, used, other) end
+    if vouchAsked then
+      FoundPrint("vouches from %s (%s): %d zone(s), %d skipped (other release)", sender, tag or "old", used, other)
+    end
   elseif kind == "L" and list then
     local learned = 0
     for entry in list:gmatch("[^;]+") do
@@ -664,12 +679,12 @@ local function OnFoundMessage(kind, list, sender)
       if mapID and x and y and x >= 0 and x <= 10000 and y >= 0 and y <= 10000 then
         mapID, x, y = OnZoneMap(mapID, x / 10000, y / 10000)
         if mapID then
-          if Learn(mapID, x, y, sender) then learned = learned + 1 end
+          if Learn(mapID, x, y, sender, tag) then learned = learned + 1 end
           for covered in pairs(foundCovers) do Cover(covered, mapID, x, y) end
         end
       end
     end
-    if foundAsked then FoundPrint("found locations from %s: %d new", sender, learned) end
+    if foundAsked then FoundPrint("found locations from %s (%s): %d new", sender, tag or "old", learned) end
     if learned > 0 and WorldMapFrame:IsShown() then ns.Provider:RefreshAllData() end
   end
 end
@@ -694,16 +709,18 @@ local function OnMessage(text, sender, chan)
   end
   Debug("<< %s %s: %s", ChannelTag(chan), sender, text)
   if v ~= VERSION or fac ~= FactionTag() then return end
-  if kind == "F" or kind == "L" or kind == "VQ" or kind == "V" then -- no phase field
-    return OnFoundMessage(kind, p, sender)
+  -- reports are for the dev copy: every other copy only answers its F and VQ (see the top of this file)
+  if not DEV and kind ~= "F" and kind ~= "VQ" then return end
+  if kind == "F" or kind == "L" or kind == "VQ" or kind == "V" then -- no phase field; L and V end with a tag
+    return OnFoundMessage(kind, p, sender, rest)
   end
   -- R and S still carry a phase (ours NO_PHASE, older clients' their layer): read, then ignored
   if not (p and p:match("^%d+$")) or not rest then return end
 
   if kind == "R" then
-    local mapID, x, y, t = strsplit(":", rest)
+    local mapID, x, y, t, tag = strsplit(":", rest)
     mapID, x, y, t = tonumber(mapID), tonumber(x), tonumber(y), tonumber(t)
-    if mapID and x and y and t then Add(mapID, x / 10000, y / 10000, t, nil, sender) end
+    if mapID and x and y and t then Add(mapID, x / 10000, y / 10000, t, nil, sender, tag) end
   elseif kind == "S" then
     for entry in rest:gmatch("[^;]+") do
       local mapID, x, y, t = strsplit(",", entry)
@@ -871,7 +888,6 @@ end
 -- Dev copy: in every overflow channel at once, so share found / vouch reach the whole faction. Ours (slot) is run
 -- as everyone's is; the others are joined beside it, and each greyed-out one is /chatwho'd (the client drops it) and
 -- joined again every DEV_SWEEP until the server lets us in. Players never go past SLOTS, so these are all there are.
-local DEV = ADDON:find("%-Dev$") ~= nil
 local DEV_SWEEP = 120
 
 -- the channel numbers of our other overflow channels we're properly in (listed, not greyed out)
@@ -1116,6 +1132,12 @@ events:SetScript("OnEvent", function(_, event, ...)
     local name, surname = UnitName("player")
     me[name] = true
     if surname and surname ~= "" then me[name .. " " .. surname] = true end
+    -- 1.7.3: locations learned from other players go, once; nothing new is learned since (only the dev copy reads
+    -- reports). Up to 1.7.2 every client learned every L, and the junk in them spread from client to client.
+    if not DEV and not db.sharedCleared then
+      for _, maps in pairs(db.shared or {}) do wipe(maps) end
+      db.sharedCleared = true
+    end
     -- our self-found locations go out unasked once the channel is heard, unless they went out lately
     if not (db.foundSentAt and GetServerTime() - db.foundSentAt < ANNOUNCE_GAP) then announcing = true end
     JoinWhenSettled()

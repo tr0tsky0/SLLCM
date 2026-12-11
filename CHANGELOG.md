@@ -2,6 +2,10 @@
 
 ## 1.7.3 (unreleased)
 
+### Changed
+- **Other players' reports no longer show on your map.** Bad locations were spreading from player to player and coming back in larger numbers each day. Your sightings are still reported so new nodes can be added and bad ones removed in updates, and new nodes reach your map with each addon update. Locations learned from other players are cleared once when you update.
+- The sharing option is now called **"Report sightings for map updates"**, and its description says what is sent.
+
 ### Fixed
 - **265 bad Leyline locations removed** that were being passed between players. Many lie in even rows along flight paths, and no player has ever seen a node at any of them.
 - **About 1,600 more bad locations removed** (900 Leylines, 704 Elemental Convergences) that were being passed between players: copies scattered around real nodes, never seen by anyone.
