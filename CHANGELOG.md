@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.4 (unreleased)
+
+### Fixed
+- **450 bad locations removed** (228 Leylines, 222 Elemental Convergences) that players' found lists still carried: copies scattered around real nodes that no player has ever seen.
+- **27 locations inside capital cities removed** (Stormwind, Darnassus, Orgrimmar, Thunder Bluff, Undercity). Nodes don't spawn in cities.
+- **1 Leyline removed** in Alterac Mountains that no player has seen in two weeks.
+- **1 Leyline restored** in Winterspring: removed in 1.7.0, but a player has seen it since.
+
 ## 1.7.3
 
 ### Added
