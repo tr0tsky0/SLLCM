@@ -6,10 +6,11 @@
 - **Pin size.** The new **Pin size** setting (50-200%) makes the map pins bigger or smaller.
 
 ### Fixed
-- **450 bad locations removed** (228 Leylines, 222 Elemental Convergences) that players' found lists still carried: copies scattered around real nodes that no player has ever seen.
+- **528 bad locations removed** (263 Leylines, 265 Elemental Convergences) that players' found lists still carried: copies scattered around real nodes that no player has ever seen.
 - **27 locations inside capital cities removed** (Stormwind, Darnassus, Orgrimmar, Thunder Bluff, Undercity). Nodes don't spawn in cities.
 - **1 Leyline removed** in Alterac Mountains that no player has seen in two weeks.
 - **1 Leyline restored** in Winterspring: removed in 1.7.0, but a player has seen it since.
+- **3 locations added back** that two sources now agree on: a Leyline on Zephras Isle and Elemental Convergences in Eastern Plaguelands and Searing Gorge.
 
 ## 1.7.3
 

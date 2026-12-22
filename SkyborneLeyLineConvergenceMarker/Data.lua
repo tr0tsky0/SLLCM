@@ -1113,6 +1113,7 @@ SLLCM_Data = {
       { 0.3564, 0.2507 }, -- shared, 300+ yd from any other
       { 0.4118, 0.3582 }, -- shared, 300+ yd from any other
       { 0.4156, 0.3789 }, -- shared, 300+ yd from any other
+      { 0.5060, 0.6540 }, -- Wowhead, 12-22; a 12-19 found list had it too
     },
     [2548] = { -- Riverglades
       { 0.5687, 0.7628 },
@@ -1547,6 +1548,7 @@ SLLCM_Data = {
       { 0.2956, 0.5792 }, -- shared, 300+ yd from any other
       { 0.3160, 0.3031 }, -- shared, 300+ yd from any other
       { 0.2682, 0.5349 }, -- shared, 300+ yd from any other
+      { 0.1790, 0.7340 }, -- Wowhead, 12-22; a 12-10 found list had it too
     },
     [1424] = { -- Hillsbrad Foothills
       { 0.6342, 0.4627 },
@@ -1639,7 +1641,7 @@ SLLCM_Data = {
       { 0.3340, 0.5200 }, -- Wowhead
       { 0.5720, 0.3630 }, -- Wowhead
       { 0.6310, 0.4530 }, -- Wowhead
-      { 0.8210, 0.3720 }, -- Wowhead
+      { 0.8210, 0.3720 }, -- Wowhead; retired 11-26, back after a Wowhead re-upload 12-22
     },
     [1428] = { -- Burning Steppes
       { 0.6045, 0.4976 }, -- shared
@@ -2326,6 +2328,7 @@ SLLCM_Retired = {
   -- the 12-09 drift pattern again; plus points nobody vouched in 14 days in zones with 5+ active days, unless seen by us
   -- 2026-12-19: found answers (both factions), none ever seen, all 70+ yd from Data, most 30-60 yd from a point already
   -- retired; the same 14-day vouch rule; and every point inside a capital city (there are no nodes in cities)
+  -- 2026-12-22: found answers (both factions), none ever seen, all 70+ yd from Data, nearly all next to a retired point
   LeyLines = {
     [1412] = { -- Mulgore
       { 0.5647, 0.7213 }, -- shared, 12-10 found lists; never seen, 126 yd from Data
@@ -2392,6 +2395,9 @@ SLLCM_Retired = {
       { 0.4593, 0.8385 }, -- shared, 12-19 found lists; never seen, 117 yd from Data, 49 yd from a retired point
       { 0.5838, 0.4054 }, -- shared, 12-19 found lists; never seen, 94 yd from Data, 54 yd from a retired point
       { 0.6020, 0.3929 }, -- shared, 12-19 found lists; never seen, 116 yd from Data, 42 yd from a retired point
+      { 0.5990, 0.3897 }, -- shared, 12-22 found lists; never seen, 94 yd from Data, 37 yd from a retired point
+      { 0.5259, 0.4666 }, -- shared, 12-22 found lists; never seen, 154 yd from Data, 31 yd from a retired point
+      { 0.5824, 0.3821 }, -- shared, 12-22 found lists; never seen, 128 yd from Data, 33 yd from a retired point
     },
     [1416] = { -- Alterac Mountains
       { 0.2299, 0.8254 }, -- Data, shared; 61 yd from 22.89, 85.85; never vouched
@@ -2533,6 +2539,7 @@ SLLCM_Retired = {
       { 0.4938, 0.0847 }, -- shared, 12-10 found lists; never seen, 173 yd from Data
       { 0.2989, 0.6836 }, -- shared, 12-19 found lists; never seen, 75 yd from Data, 56 yd from a retired point
       { 0.4876, 0.1590 }, -- shared, 12-19 found lists; never seen, 133 yd from Data, 34 yd from a retired point
+      { 0.4788, 0.1336 }, -- shared, 12-22 found lists; never seen, 162 yd from Data, 40 yd from a retired point
     },
     [1420] = { -- Tirisfal Glades
       { 0.5779, 0.6461 }, -- Data, shared; never vouched in 10 active days
@@ -2793,6 +2800,7 @@ SLLCM_Retired = {
       { 0.4379, 0.4693 }, -- shared, 12-19 found lists; never seen, 139 yd from Data
       { 0.4810, 0.4392 }, -- shared, 12-19 found lists; never seen, 107 yd from Data, 33 yd from a retired point
       { 0.6279, 0.5459 }, -- shared, 12-19 found lists; never seen, 137 yd from Data, 32 yd from a retired point
+      { 0.4763, 0.4314 }, -- shared, 12-22 found lists; never seen, 90 yd from Data, 35 yd from a retired point
     },
     [1427] = { -- Searing Gorge
       { 0.5760, 0.4252 }, -- Data, shared; 148 yd from 51.63, 38.18; never vouched
@@ -2932,6 +2940,9 @@ SLLCM_Retired = {
       { 0.3433, 0.5114 }, -- shared, 12-19 found lists; never seen, 80 yd from Data, 31 yd from a retired point
       { 0.6870, 0.6583 }, -- shared, 12-19 found lists; never seen, 79 yd from Data, 34 yd from a retired point
       { 0.3145, 0.5984 }, -- shared, 12-19 found lists; never seen, 206 yd from Data, 51 yd from a retired point
+      { 0.3581, 0.4912 }, -- shared, 12-22 found lists; never seen, 108 yd from Data, 46 yd from a retired point
+      { 0.4051, 0.6199 }, -- shared, 12-22 found lists; never seen, 138 yd from Data, 36 yd from a retired point
+      { 0.4354, 0.5778 }, -- shared, 12-22 found lists; never seen, 152 yd from Data, 44 yd from a retired point
     },
     [1431] = { -- Duskwood
       { 0.7713, 0.3242 }, -- Data, shared; 67 yd from 78.23, 35.75 (own find or Wowhead); never seen
@@ -3026,6 +3037,8 @@ SLLCM_Retired = {
       { 0.3106, 0.3250 }, -- shared, 12-19 found lists; never seen, 151 yd from Data, 45 yd from a retired point
       { 0.6690, 0.6836 }, -- shared, 12-19 found lists; never seen, 153 yd from Data, 41 yd from a retired point
       { 0.2026, 0.3355 }, -- shared, 12-19 found lists; never seen, 147 yd from Data, 49 yd from a retired point
+      { 0.2189, 0.5905 }, -- shared, 12-22 found lists; never seen, 92 yd from Data, 34 yd from a retired point
+      { 0.7406, 0.2126 }, -- shared, 12-22 found lists; never seen, 145 yd from Data, 43 yd from a retired point
     },
     [1432] = { -- Loch Modan
       { 0.3594, 0.8157 }, -- Data, shared; 141 yd from 34.96, 89.10; never vouched
@@ -3149,6 +3162,11 @@ SLLCM_Retired = {
       { 0.1020, 0.6368 }, -- shared, 12-19 found lists; never seen, 142 yd from Data, 31 yd from a retired point
       { 0.5128, 0.7190 }, -- shared, 12-19 found lists; never seen, 132 yd from Data, 37 yd from a retired point
       { 0.0693, 0.5225 }, -- shared, 12-19 found lists; never seen, 199 yd from Data, 56 yd from a retired point
+      { 0.2077, 0.6030 }, -- shared, 12-22 found lists; never seen, 127 yd from Data, 41 yd from a retired point
+      { 0.1557, 0.6794 }, -- shared, 12-22 found lists; never seen, 95 yd from Data, 34 yd from a retired point
+      { 0.1215, 0.4687 }, -- shared, 12-22 found lists; never seen, 113 yd from Data, 31 yd from a retired point
+      { 0.0757, 0.6838 }, -- shared, 12-22 found lists; never seen, 127 yd from Data, 37 yd from a retired point
+      { 0.5194, 0.6775 }, -- shared, 12-22 found lists; never seen, 80 yd from Data, 39 yd from a retired point
     },
     [1434] = { -- Stranglethorn Vale
       { 0.4449, 0.0900 }, -- Data, shared; 67 yd from 44.15, 10.50 (own find or Wowhead); never seen
@@ -3270,6 +3288,8 @@ SLLCM_Retired = {
       { 0.3180, 0.1522 }, -- shared, 12-19 found lists; never seen, 73 yd from Data
       { 0.3255, 0.6136 }, -- shared, 12-19 found lists; never seen, 88 yd from Data, 37 yd from a retired point
       { 0.2749, 0.1113 }, -- shared, 12-19 found lists; never seen, 131 yd from Data, 30 yd from a retired point
+      { 0.3273, 0.7358 }, -- shared, 12-22 found lists; never seen, 72 yd from Data, 51 yd from a retired point
+      { 0.3225, 0.1327 }, -- shared, 12-22 found lists; never seen, 123 yd from Data, 46 yd from a retired point
     },
     [1435] = { -- Swamp of Sorrows
       { 0.4171, 0.4567 }, -- Data, shared; 137 yd from 35.80, 47.03; never vouched
@@ -3413,6 +3433,10 @@ SLLCM_Retired = {
       { 0.4354, 0.3910 }, -- shared, 12-19 found lists; never seen, 87 yd from Data, 39 yd from a retired point
       { 0.3807, 0.7096 }, -- shared, 12-19 found lists; never seen, 116 yd from Data, 50 yd from a retired point
       { 0.4798, 0.6286 }, -- shared, 12-19 found lists; never seen, 107 yd from Data, 32 yd from a retired point
+      { 0.5771, 0.5993 }, -- shared, 12-22 found lists; never seen, 157 yd from Data, 30 yd from a retired point
+      { 0.4491, 0.4072 }, -- shared, 12-22 found lists; never seen, 111 yd from Data
+      { 0.5301, 0.2078 }, -- shared, 12-22 found lists; never seen, 72 yd from Data, 49 yd from a retired point
+      { 0.4828, 0.3113 }, -- shared, 12-22 found lists; never seen, 164 yd from Data, 42 yd from a retired point
     },
     [1437] = { -- Wetlands
       { 0.3699, 0.3746 }, -- Data, shared; 65 yd from 36.84, 39.79 (own find or Wowhead); never seen
@@ -3541,6 +3565,7 @@ SLLCM_Retired = {
       { 0.5135, 0.6331 }, -- shared, 12-19 found lists; never seen, 104 yd from Data, 43 yd from a retired point
       { 0.1793, 0.3174 }, -- shared, 12-19 found lists; never seen, 203 yd from Data, 53 yd from a retired point
       { 0.1014, 0.3022 }, -- shared, 12-19 found lists; never seen, 271 yd from Data, 39 yd from a retired point
+      { 0.6689, 0.4011 }, -- shared, 12-22 found lists; never seen, 131 yd from Data, 38 yd from a retired point
     },
     [1439] = { -- Darkshore
       { 0.4567, 0.3697 }, -- Data, shared; 68 yd from 46.30, 38.20 (own find or Wowhead); never seen
@@ -3654,6 +3679,9 @@ SLLCM_Retired = {
       { 0.5671, 0.2259 }, -- shared, 12-19 found lists; never seen, 107 yd from Data, 42 yd from a retired point
       { 0.4320, 0.5780 }, -- shared, 12-19 found lists; never seen, 73 yd from Data, 41 yd from a retired point
       { 0.3794, 0.8428 }, -- shared, 12-19 found lists; never seen, 154 yd from Data, 33 yd from a retired point
+      { 0.5812, 0.2340 }, -- shared, 12-22 found lists; never seen, 90 yd from Data, 46 yd from a retired point
+      { 0.4612, 0.3399 }, -- shared, 12-22 found lists; never seen, 135 yd from Data, 53 yd from a retired point
+      { 0.5539, 0.1951 }, -- shared, 12-22 found lists; never seen, 138 yd from Data, 52 yd from a retired point
     },
     [1440] = { -- Ashenvale
       { 0.0829, 0.1306 }, -- Data, shared; 67 yd from 7.40, 14.20 (own find or Wowhead); never seen
@@ -3780,6 +3808,7 @@ SLLCM_Retired = {
       { 0.2013, 0.2737 }, -- shared, 12-10 found lists; never seen, 152 yd from Data
       { 0.1939, 0.2518 }, -- shared, 12-10 found lists; never seen, 123 yd from Data
       { 0.1651, 0.2674 }, -- shared, 12-19 found lists; never seen, 122 yd from Data, 37 yd from a retired point
+      { 0.1724, 0.2886 }, -- shared, 12-22 found lists; never seen, 165 yd from Data, 50 yd from a retired point
     },
     [1442] = { -- Stonetalon Mountains
       { 0.6124, 0.6757 }, -- Data, shared; 135 yd from 58.70, 65.90; never vouched
@@ -4381,7 +4410,6 @@ SLLCM_Retired = {
       { 0.6199, 0.4657 }, -- shared, 12-19 found lists; never seen, 100 yd from Data
       { 0.4792, 0.8004 }, -- shared, 12-19 found lists; never seen, 111 yd from Data, 33 yd from a retired point
       { 0.4105, 0.5085 }, -- shared, 12-11 found lists; never seen, 168 yd from Data, 36 yd from a retired point
-      { 0.5072, 0.6535 }, -- shared, 12-19 found lists; never seen, 102 yd from Data, 35 yd from a retired point
       { 0.6016, 0.7840 }, -- shared, 12-19 found lists; never seen, 262 yd from Data, 58 yd from a retired point
       { 0.4412, 0.7750 }, -- shared, 12-19 found lists; never seen, 161 yd from Data, 35 yd from a retired point
       { 0.5881, 0.5014 }, -- shared, 12-19 found lists; never seen, 214 yd from Data, 44 yd from a retired point
@@ -4400,6 +4428,14 @@ SLLCM_Retired = {
       { 0.5685, 0.3479 }, -- shared, 12-19 found lists; never seen, 119 yd from Data, 41 yd from a retired point
       { 0.5975, 0.7369 }, -- shared, 12-19 found lists; never seen, 231 yd from Data, 49 yd from a retired point
       { 0.3969, 0.4953 }, -- shared, 12-19 found lists; never seen, 102 yd from Data, 35 yd from a retired point
+      { 0.6157, 0.7725 }, -- shared, 12-22 found lists; never seen, 174 yd from Data, 35 yd from a retired point
+      { 0.3859, 0.5103 }, -- shared, 12-22 found lists; never seen, 128 yd from Data, 48 yd from a retired point
+      { 0.6293, 0.4924 }, -- shared, 12-22 found lists; never seen, 130 yd from Data, 36 yd from a retired point
+      { 0.5805, 0.5008 }, -- shared, 12-22 found lists; never seen, 172 yd from Data, 33 yd from a retired point
+      { 0.5903, 0.3839 }, -- shared, 12-22 found lists; never seen, 182 yd from Data, 31 yd from a retired point
+      { 0.6233, 0.4722 }, -- shared, 12-22 found lists; never seen, 91 yd from Data, 31 yd from a retired point
+      { 0.4125, 0.4689 }, -- shared, 12-22 found lists; never seen, 77 yd from Data, 30 yd from a retired point
+      { 0.4940, 0.5875 }, -- shared, 12-22 found lists; never seen, 79 yd from Data, 48 yd from a retired point
     },
     [2548] = { -- Riverglades
       { 0.7241, 0.6959 }, -- Data, shared; 63 yd from 72.30, 67.65 (own find or Wowhead); never seen
@@ -4499,6 +4535,7 @@ SLLCM_Retired = {
       { 0.3727, 0.4417 }, -- shared, 12-19 found lists; never seen, 94 yd from Data, 58 yd from a retired point
       { 0.5710, 0.7109 }, -- shared, 12-11 found lists; never seen, 168 yd from Data, 57 yd from a retired point
       { 0.3583, 0.4547 }, -- shared, 12-19 found lists; never seen, 168 yd from Data, 34 yd from a retired point
+      { 0.3722, 0.4572 }, -- shared, 12-22 found lists; never seen, 142 yd from Data, 35 yd from a retired point
     },
     [2652] = { -- Shen'dralas
       { 0.3578, 0.4079 }, -- Data, shared; 85 yd from 34.22, 46.61; never vouched
@@ -4578,6 +4615,7 @@ SLLCM_Retired = {
       { 0.9353, 0.7836 }, -- shared, 12-12 found lists; never seen, 2615 yd from Data
       { 0.2027, 0.6318 }, -- shared, 12-12 found lists; never seen, 988 yd from Data
       { 0.2016, 0.1092 }, -- shared, 12-12 found lists; never seen, 1792 yd from Data
+      { 0.5325, 0.3088 }, -- shared, 12-22 found lists; never seen, 157 yd from Data, 59 yd from a retired point
     },
     [1413] = { -- The Barrens
       { 0.4493, 0.5403 }, -- Data, shared; 65 yd from 44.79, 54.97 (own find or Wowhead); never seen
@@ -4873,6 +4911,17 @@ SLLCM_Retired = {
       { 0.4087, 0.1502 }, -- shared, 12-19 found lists; never seen, 124 yd from Data, 58 yd from a retired point
       { 0.4365, 0.4333 }, -- shared, 12-19 found lists; never seen, 80 yd from Data, 45 yd from a retired point
       { 0.5462, 0.2727 }, -- shared, 12-19 found lists; never seen, 76 yd from Data, 55 yd from a retired point
+      { 0.4620, 0.7925 }, -- shared, 12-22 found lists; never seen, 103 yd from Data, 32 yd from a retired point
+      { 0.5611, 0.3978 }, -- shared, 12-22 found lists; never seen, 128 yd from Data, 34 yd from a retired point
+      { 0.5760, 0.4211 }, -- shared, 12-22 found lists; never seen, 132 yd from Data
+      { 0.4592, 0.5557 }, -- shared, 12-22 found lists; never seen, 121 yd from Data, 47 yd from a retired point
+      { 0.4636, 0.5439 }, -- shared, 12-22 found lists; never seen, 164 yd from Data, 47 yd from a retired point
+      { 0.5333, 0.2606 }, -- shared, 12-22 found lists; never seen, 79 yd from Data, 39 yd from a retired point
+      { 0.5255, 0.2703 }, -- shared, 12-22 found lists; never seen, 152 yd from Data, 48 yd from a retired point
+      { 0.5354, 0.2498 }, -- shared, 12-22 found lists; never seen, 119 yd from Data, 35 yd from a retired point
+      { 0.6405, 0.3906 }, -- shared, 12-22 found lists; never seen, 169 yd from Data, 31 yd from a retired point
+      { 0.4437, 0.4195 }, -- shared, 12-22 found lists; never seen, 81 yd from Data, 36 yd from a retired point
+      { 0.5731, 0.4073 }, -- shared, 12-22 found lists; never seen, 117 yd from Data, 37 yd from a retired point
     },
     [1416] = { -- Alterac Mountains
       { 0.5738, 0.4893 }, -- Data, shared; 74 yd from 55.10, 46.90; never vouched
@@ -4998,6 +5047,7 @@ SLLCM_Retired = {
       { 0.2009, 0.6469 }, -- shared, 12-12 found lists; never seen, 138 yd from Data, 49 yd from a retired point
       { 0.2678, 0.7132 }, -- shared, 12-19 found lists; never seen, 145 yd from Data, 52 yd from a retired point
       { 0.3829, 0.6403 }, -- shared, 12-12 found lists; never seen, 166 yd from Data, 50 yd from a retired point
+      { 0.2741, 0.5907 }, -- shared, 12-22 found lists; never seen, 179 yd from Data, 35 yd from a retired point
     },
     [1420] = { -- Tirisfal Glades
       { 0.7665, 0.4906 }, -- Data, shared; 63 yd from 75.45, 50.10 (own find or Wowhead); never seen
@@ -5056,6 +5106,9 @@ SLLCM_Retired = {
       { 0.7753, 0.4857 }, -- shared, 12-12 found lists; never seen, 105 yd from Data, 42 yd from a retired point
       { 0.5199, 0.6252 }, -- shared, 12-12 found lists; never seen, 131 yd from Data, 31 yd from a retired point
       { 0.6814, 0.6151 }, -- shared, 12-19 found lists; never seen, 99 yd from Data, 30 yd from a retired point
+      { 0.6980, 0.5264 }, -- shared, 12-22 found lists; never seen, 267 yd from Data, 56 yd from a retired point
+      { 0.4934, 0.6720 }, -- shared, 12-22 found lists; never seen, 100 yd from Data, 38 yd from a retired point
+      { 0.7221, 0.5119 }, -- shared, 12-22 found lists; never seen, 150 yd from Data, 53 yd from a retired point
     },
     [1421] = { -- Silverpine Forest
       { 0.5998, 0.7789 }, -- Data, shared; 69 yd from 60.89, 79.96 (own find or Wowhead); never seen
@@ -5138,6 +5191,10 @@ SLLCM_Retired = {
       { 0.5244, 0.5514 }, -- shared, 12-12 found lists; never seen, 145 yd from Data, 33 yd from a retired point
       { 0.5026, 0.1699 }, -- shared, 12-12 found lists; never seen, 214 yd from Data, 40 yd from a retired point
       { 0.4867, 0.2477 }, -- shared, 12-12 found lists; never seen, 170 yd from Data
+      { 0.5362, 0.2539 }, -- shared, 12-22 found lists; never seen, 86 yd from Data, 37 yd from a retired point
+      { 0.5041, 0.1967 }, -- shared, 12-22 found lists; never seen, 174 yd from Data, 40 yd from a retired point
+      { 0.4740, 0.1879 }, -- shared, 12-22 found lists; never seen, 101 yd from Data, 37 yd from a retired point
+      { 0.5118, 0.5132 }, -- shared, 12-22 found lists; never seen, 85 yd from Data, 36 yd from a retired point
     },
     [1422] = { -- Western Plaguelands
       { 0.5068, 0.6189 }, -- Data, shared; 112 yd from 51.56, 65.58; never vouched
@@ -5154,9 +5211,10 @@ SLLCM_Retired = {
       { 0.3807, 0.7080 }, -- shared, 12-10 found lists; never seen, 73 yd from Data
       { 0.4271, 0.7128 }, -- shared, 12-10 found lists; never seen, 95 yd from Data
       { 0.3182, 0.5930 }, -- shared, 12-10 found lists; never seen, 131 yd from Data
+      { 0.2031, 0.8114 }, -- shared, 12-22 found lists; never seen, 791 yd from Data
+      { 0.9172, 0.4656 }, -- shared, 12-22 found lists; never seen, 1119 yd from Data
     },
     [1423] = { -- Eastern Plaguelands
-      { 0.1780, 0.7346 }, -- shared, 12-10 found lists; never seen, 240 yd from Data
       { 0.3557, 0.6171 }, -- shared, 12-10 found lists; never seen, 242 yd from Data
       { 0.3485, 0.6065 }, -- shared, 12-12 found lists; never seen, 241 yd from Data, 43 yd from a retired point
     },
@@ -5226,6 +5284,7 @@ SLLCM_Retired = {
       { 0.8754, 0.3646 }, -- shared, 12-19 found lists; never seen, 143 yd from Data
       { 0.7618, 0.4676 }, -- shared, 12-19 found lists; never seen, 147 yd from Data, 34 yd from a retired point
       { 0.6701, 0.0723 }, -- shared, 12-19 found lists; never seen, 789 yd from Data, 46 yd from a retired point
+      { 0.6389, 0.5217 }, -- shared, 12-22 found lists; never seen, 127 yd from Data, 35 yd from a retired point
     },
     [1425] = { -- The Hinterlands
       { 0.6676, 0.6712 }, -- Data, shared; 64 yd from 68.23, 68.32 (own find or Wowhead); never seen
@@ -5263,7 +5322,6 @@ SLLCM_Retired = {
       { 0.3340, 0.5200 }, -- Data, Wowhead; never vouched in 11 active days
       { 0.5720, 0.3630 }, -- Data, Wowhead; never vouched in 11 active days
       { 0.6310, 0.4530 }, -- Data, Wowhead; never vouched in 11 active days
-      { 0.8210, 0.3720 }, -- Data, Wowhead; never vouched in 11 active days
       { 0.6326, 0.6369 }, -- shared, 12-10 found lists; never seen, 87 yd from Data
     },
     [1428] = { -- Burning Steppes
@@ -5543,6 +5601,12 @@ SLLCM_Retired = {
       { 0.4686, 0.6808 }, -- shared, 12-19 found lists; never seen, 91 yd from Data
       { 0.1819, 0.2102 }, -- shared, 12-12 found lists; never seen, 148 yd from Data, 56 yd from a retired point
       { 0.7466, 0.6557 }, -- shared, 12-12 found lists; never seen, 121 yd from Data, 43 yd from a retired point
+      { 0.6712, 0.7546 }, -- shared, 12-22 found lists; never seen, 149 yd from Data, 55 yd from a retired point
+      { 0.6834, 0.7562 }, -- shared, 12-22 found lists; never seen, 136 yd from Data, 54 yd from a retired point
+      { 0.3251, 0.4144 }, -- shared, 12-22 found lists; never seen, 80 yd from Data, 47 yd from a retired point
+      { 0.3380, 0.3768 }, -- shared, 12-22 found lists; never seen, 88 yd from Data, 39 yd from a retired point
+      { 0.7464, 0.7168 }, -- shared, 12-22 found lists; never seen, 186 yd from Data, 43 yd from a retired point
+      { 0.1947, 0.3035 }, -- shared, 12-22 found lists; never seen, 98 yd from Data, 41 yd from a retired point
     },
     [1441] = { -- Thousand Needles
       { 0.2879, 0.4218 }, -- Data, shared; 69 yd from 27.30, 41.50 (own find or Wowhead); never seen
@@ -5627,6 +5691,12 @@ SLLCM_Retired = {
       { 0.1976, 0.3153 }, -- shared, 12-12 found lists; never seen, 164 yd from Data, 32 yd from a retired point
       { 0.7687, 0.6600 }, -- shared, 12-12 found lists; never seen, 132 yd from Data, 40 yd from a retired point
       { 0.5167, 0.4865 }, -- shared, 12-12 found lists; never seen, 138 yd from Data
+      { 0.2009, 0.2928 }, -- shared, 12-22 found lists; never seen, 149 yd from Data, 46 yd from a retired point
+      { 0.8689, 0.4914 }, -- shared, 12-22 found lists; never seen, 531 yd from Data
+      { 0.4517, 0.4925 }, -- shared, 12-22 found lists; never seen, 131 yd from Data, 36 yd from a retired point
+      { 0.4442, 0.5216 }, -- shared, 12-22 found lists; never seen, 126 yd from Data, 54 yd from a retired point
+      { 0.4239, 0.5325 }, -- shared, 12-22 found lists; never seen, 111 yd from Data, 47 yd from a retired point
+      { 0.3858, 0.5094 }, -- shared, 12-22 found lists; never seen, 165 yd from Data, 36 yd from a retired point
     },
     [1442] = { -- Stonetalon Mountains
       { 0.7587, 0.9313 }, -- Data, shared; 66 yd from 74.84, 94.43 (own find or Wowhead); never seen
@@ -5701,6 +5771,10 @@ SLLCM_Retired = {
       { 0.7944, 0.8825 }, -- shared, 12-19 found lists; never seen, 102 yd from Data
       { 0.3165, 0.6564 }, -- shared, 12-12 found lists; never seen, 103 yd from Data, 41 yd from a retired point
       { 0.8037, 0.9448 }, -- shared, 12-12 found lists; never seen, 130 yd from Data, 32 yd from a retired point
+      { 0.7893, 0.8966 }, -- shared, 12-22 found lists; never seen, 99 yd from Data, 33 yd from a retired point
+      { 0.7788, 0.9393 }, -- shared, 12-22 found lists; never seen, 149 yd from Data, 34 yd from a retired point
+      { 0.7688, 0.9237 }, -- shared, 12-22 found lists; never seen, 120 yd from Data, 38 yd from a retired point
+      { 0.7979, 0.8727 }, -- shared, 12-22 found lists; never seen, 119 yd from Data, 36 yd from a retired point
     },
     [1443] = { -- Desolace
       { 0.4445, 0.3542 }, -- Data, shared; 92 yd from 42.93, 37.48; never vouched
@@ -6053,6 +6127,9 @@ SLLCM_Retired = {
       { 0.3680, 0.5726 }, -- shared, 12-12 found lists; never seen, 179 yd from Data
       { 0.4895, 0.4180 }, -- shared, 12-19 found lists; never seen, 122 yd from Data
       { 0.4563, 0.4024 }, -- shared, 12-19 found lists; never seen, 77 yd from Data, 38 yd from a retired point
+      { 0.6983, 0.5154 }, -- shared, 12-22 found lists; never seen, 134 yd from Data, 52 yd from a retired point
+      { 0.6286, 0.3942 }, -- shared, 12-22 found lists; never seen, 122 yd from Data, 32 yd from a retired point
+      { 0.6245, 0.3726 }, -- shared, 12-22 found lists; never seen, 136 yd from Data, 41 yd from a retired point
     },
     [2548] = { -- Riverglades
       { 0.7660, 0.3651 }, -- Data, shared; 63 yd from 75.60, 35.25 (own find or Wowhead); never seen
@@ -6160,6 +6237,7 @@ SLLCM_Retired = {
       { 0.7303, 0.3275 }, -- shared, 12-19 found lists; never seen, 149 yd from Data
       { 0.7312, 0.3655 }, -- shared, 12-19 found lists; never seen, 127 yd from Data, 45 yd from a retired point
       { 0.3150, 0.6344 }, -- shared, 12-19 found lists; never seen, 115 yd from Data, 44 yd from a retired point
+      { 0.6052, 0.5681 }, -- shared, 12-22 found lists; never seen, 139 yd from Data, 46 yd from a retired point
     },
     [2652] = { -- Shen'dralas
       { 0.4590, 0.3470 }, -- Data, Wowhead; never vouched in 11 active days
