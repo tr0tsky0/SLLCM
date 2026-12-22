@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.7.4 (unreleased)
+## 1.7.4
 
 ### Added
 - **Pin size.** The new **Pin size** setting (50-200%) makes the map pins bigger or smaller.
