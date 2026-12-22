@@ -16,6 +16,8 @@ local RETIRED_YARDS = 30         -- a retired point matches only this close: a c
 local GROUP_YARDS = 200          -- nodes this close to a shown pin share it: standing there, the
                                  -- minimap (about 230 yd to its edge) shows them all
 local PIN_PERCENT = 100          -- default for db.pinAlpha: pin opacity
+local PIN_SIZE = 20              -- pin width and height at 100% (as in Pins.xml)
+local SCALE_PERCENT = 100        -- default for db.pinScale: pin size
 local RACIAL_IDS = { [1259705] = true, [1259686] = true } -- Read Leyline (Alliance), Skysight (Horde)
 local BUFF_IDS = { [1259691] = true, [1270893] = true } -- Attuned (Alliance), Charged (Horde): 60 min, from the racial on a node.
 -- Not Energized (1270842, 5 s from the cast, seen 2026-11-04) or its Horde twin Elemental Blessing (1259688)
@@ -159,6 +161,9 @@ function LeyLineMarkerPinMixin:OnAcquired(x, y, more)
   self.x, self.y, self.more = x, y, more or 0
   self:SetPosition(x, y)
   self.Icon:SetAlpha((db and db.pinAlpha or PIN_PERCENT) / 100)
+  -- the size, not SetScale: the map canvas sets the pin's scale itself as you zoom
+  local size = PIN_SIZE * (db and db.pinScale or SCALE_PERCENT) / 100
+  self:SetSize(size, size)
 end
 
 function LeyLineMarkerPinMixin:CheckMouseButtonPassthrough(...)
@@ -689,6 +694,15 @@ local function InitSettings()
   end)
   Settings.CreateSlider(category, alpha, alphaOptions, "How visible the pins on the map are.")
 
+  local scale = Settings.RegisterAddOnSetting(category, "LEYLINEMARKER_PIN_SCALE", "pinScale", db,
+    Settings.VarType.Number, "Pin size", SCALE_PERCENT)
+  scale:SetValueChangedCallback(function() Provider:RefreshAllData() end)
+  local scaleOptions = Settings.CreateSliderOptions(50, 200, 10)
+  scaleOptions:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(v)
+    return format("%d%%", v)
+  end)
+  Settings.CreateSlider(category, scale, scaleOptions, "How big the pins on the map are.")
+
   -- The slider moves through HIDE_STEPS by index; db.hideMinutes keeps minutes. A saved value between stops
   -- shows as the nearest stop and stays as saved until the slider is moved.
   local function StepOf(minutes)
@@ -1003,6 +1017,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2, spellID)
     -- unsighted-pin opacity went with phases (1.5.0): one opacity for every pin now, starting solid (the old
     -- default, 40%, was for pins beside solid sighted ones)
     if db.pinAlpha == nil then db.pinAlpha = PIN_PERCENT end
+    if db.pinScale == nil then db.pinScale = SCALE_PERCENT end
     db.unseenAlpha, db.hideUnseen = nil, nil
     SyncAuraEvent()
     InitSettings()

@@ -158,6 +158,19 @@ def main():
     check("another release's zone is skipped", nsc.MergeVouch(entries[0]) is False)
     check("a quiet zone vouches nothing", not list(world()[1].VouchEntries().values()))
 
+    # pin size: 20 at the default 100%, following the setting
+    Lp, _, _ = world()
+    pin_size = Lp.eval("""function()
+      local w, h
+      local pin = { Icon = dummy(), SetPosition = function() end, SetSize = function(_, a, b) w, h = a, b end }
+      LeyLineMarkerPinMixin.OnAcquired(pin, 0.5, 0.5)
+      return w, h
+    end""")
+    check("pins start at 100%", pin_size() == (20, 20), str(pin_size()))
+    for percent, want in ((50, 10), (200, 40)):
+        Lp.execute("SkyborneMarkerDB.pinScale = %d" % percent)
+        check("pin size at %d%%" % percent, pin_size() == (want, want), str(pin_size()))
+
     print("all passed" if all(results) else "FAILED")
     sys.exit(0 if all(results) else 1)
 

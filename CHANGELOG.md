@@ -2,6 +2,9 @@
 
 ## 1.7.4 (unreleased)
 
+### Added
+- **Pin size.** The new **Pin size** setting (50-200%) makes the map pins bigger or smaller.
+
 ### Fixed
 - **450 bad locations removed** (228 Leylines, 222 Elemental Convergences) that players' found lists still carried: copies scattered around real nodes that no player has ever seen.
 - **27 locations inside capital cities removed** (Stormwind, Darnassus, Orgrimmar, Thunder Bluff, Undercity). Nodes don't spawn in cities.
